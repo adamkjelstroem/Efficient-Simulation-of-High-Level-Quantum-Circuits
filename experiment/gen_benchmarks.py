@@ -83,7 +83,7 @@ def generate_dictionary(bits, entries):
 if __name__ == "__main__":
     # generate instances
     for entries in [1, 2, 3, 4]:
-        for qubits in [5, 10, 20, 50, 100, 200, 500, 1000]:
+        for qubits in [5, 10, 20, 50, 100, 200, 500]:  # TODO 1000
             circuit = cvoqram(generate_dictionary(qubits, entries))
 
             filename = f"benchmarks/bits-{qubits}_targetbits-{qubits}_rotatedentries-{entries}.qasm"
