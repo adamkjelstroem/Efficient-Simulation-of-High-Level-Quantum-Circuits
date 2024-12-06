@@ -1,0 +1,383 @@
+# performs phase-sensitive Stabilizer simulation
+
+
+#! /usr/bin/env python3
+from __future__ import annotations
+
+import numpy as np
+import itertools
+from itertools import product
+import time
+
+from measurement import MeasurementOutcome
+from chstate import CHState
+from qiskit.quantum_info import Statevector
+from gates.cliffords import (
+    CXGate,
+    HGate,
+    PauliZProjector,
+    CompositeCliffordGate,
+    XGate,
+    SGate,
+)
+
+from qiskit import QuantumCircuit as QiskitQC
+import re
+import math
+
+from multiprocessing import Pool
+
+
+# convert from qiskit format to the internal format
+def from_qiskit(input: QiskitQC) -> tuple[list, int]:
+
+    output = []
+    n = 0
+    for el in input.data:
+        op_name = el.operation.name
+        indices = [x._index for x in el.qubits]
+        n = max(indices + [n])
+
+        if op_name == "cx":
+            control = indices[0]
+            target = indices[1]
+
+            output.append(CXGate(target, control))  # NOTE yes, it /should/ be flipped
+        elif op_name == "x":
+            output.append(XGate(indices[0]))
+        elif op_name == "h":
+            output.append(HGate(indices[0]))
+        elif (
+            re.match(r"c\d*rz", op_name) is not None
+            or op_name == "crz"
+            or op_name == "ccrz"
+            or op_name == "cz"
+            or op_name == "u1"
+        ):  # C^k Rz gate
+            output.append(CkRzGate(indices, el.operation.params[0]))
+        elif op_name == "u2":
+            output = output + _CkU(
+                indices,
+                el.operation.params[0],
+                el.operation.params[1],
+                0,
+            )
+        elif (
+            re.match(r"c\d*u", op_name) is not None
+            or op_name == "cu"
+            or op_name == "ccu"
+            or op_name == "u"
+            or op_name == "u3"
+        ):  # C^k U gate
+            # decompose C^k U into constituent parts
+            output = output + _CkU(
+                indices,
+                el.operation.params[0],
+                el.operation.params[1],
+                el.operation.params[2],
+            )
+        elif op_name == "p":  # R_z(angle)
+            angle = el.operation.params[0]
+
+            # we prefer S gates, obviously
+            if angle == math.pi / 2:
+                output.append(SGate(indices[0]))
+            elif angle == math.pi:
+                output.append(SGate(indices[0]))
+                output.append(SGate(indices[0]))
+            elif angle == 3 * math.pi / 2:
+                output.append(SGate(indices[0]))
+                output.append(SGate(indices[0]))
+                output.append(SGate(indices[0]))
+            else:
+                output.append(CkRzGate(indices, angle))
+
+        else:
+            # TODO extend to parse other gates as well
+            print("ERROR: instruction not recognized: ", op_name, el.operation, indices)
+
+    return output, n + 1
+
+
+def _CkU(indices, alpha, beta, gamma):
+    output = []
+
+    if False:
+        # output.append(CkRzGate(indices, math.pi*.25))
+        # U3(θ,ϕ,λ)= P(ϕ+π) sqrt(X)  P(θ+π) sqrt(X) P(λ)
+
+        output.append(CkRzGate(indices, alpha + math.pi))
+
+        # sqrt X
+        output.append(HGate(indices[-1]))
+        output.append(SGate(indices[-1]))
+        output.append(HGate(indices[-1]))
+
+        output.append(CkRzGate(indices, beta + math.pi))
+
+        # sqrt X
+        output.append(HGate(indices[-1]))
+        output.append(SGate(indices[-1]))
+        output.append(HGate(indices[-1]))
+
+        output.append(CkRzGate(indices, gamma))
+    else:
+        if alpha != 0:  # CkRz(0) = I
+            output.append(CkRzGate(indices, alpha))
+        if beta != 0:
+            output.append(HGate(indices[-1]))
+            output.append(CkRzGate(indices, beta))
+            output.append(HGate(indices[-1]))
+        if gamma != 0:
+            output.append(CkRzGate(indices, gamma))
+
+    return output
+
+
+# reconstruct state as vector. ATTN: runs in time 2^n
+def as_vector(state):
+    reconstructed_vector = np.zeros(
+        2 ** (state.N), dtype=complex
+    )  # we give the dtype, otherwise numpy throws away the imaginary part
+    for i, t in enumerate(itertools.product([0, 1], repeat=state.N)):
+        reconstructed_vector[i] = state | MeasurementOutcome(
+            np.array(t, dtype=np.uint8)
+        )
+    return reconstructed_vector
+
+
+def print_vector(v):
+    entries = sum(1 if k != 0 else 0 for k in v)
+    # normalizer = np.sqrt(entries)
+    # normalized = [k * normalizer for k in v]
+
+    print(
+        "$",
+        Statevector(v).draw(output="latex_source").replace("\\rangle", ">"),
+        "$ entries: ",
+        entries,
+    )
+
+
+# ATTN: runs in time 2^n
+def print_state(state):
+    print_vector(as_vector(state))
+
+
+def DiagonalGate(qubits: list, diagonal_magic_state: list[tuple[complex, list]]):
+    return {"name": "diagonal", "qubits": qubits, "magic": diagonal_magic_state}
+
+
+# Ck Z gate:
+def CkZGate(bits):
+    return CkRzGate(bits, math.pi)
+
+
+# C^k Rz(theta) gate
+# the last element in 'bits' is the target bit.
+def CkRzGate(bits: list, theta):
+    m1 = [HGate(t) for t in range(len(bits))]  # apply to 0,1,2,...
+    c1 = 1
+
+    m2 = [XGate(t) for t in range(len(bits))]  # apply to 0,1,2,...
+    c2 = (math.cos(theta) + 1j * math.sin(theta) - 1) / (2 ** (len(bits) / 2.0))
+    # NOTE we might not need the scaling factor as we use projective measurements?
+
+    # print("CkRz GATE angle=", theta, "c2=", c2)
+
+    return DiagonalGate(bits, [(c1, m1), (c2, m2)])
+
+
+def forced_measurement(target, value):
+    return PauliZProjector(target, value)
+
+
+# diagonal gate using forced measurements cf Kjelstrøm et al. 2024
+# magic_state is a list of the qubits initialized to the magic state to be consumed when applying the gate.
+def construct_diagonalGate(
+    targets: list, magic_state_init: list, n: int, aux_eq_1: int
+):
+    gates = []
+
+    # init magic state
+    for gate in magic_state_init:
+        name, bit = gate.data()  # TODO doesn't work if gate is CX or CZ
+        if name == "H":
+            # hadamard
+            gates.append(HGate(bit + n))
+            # print("H(",bit+n,")")
+        elif name == "X":
+            # NOTE applying X gates somehow doesn't work, so we'll just apply a CX using the aux bit instead
+            gates.append(CXGate(bit + n, aux_eq_1))
+            # print("X(",bit+n,")")
+        else:
+            print("ERROR - not implemented:", gate)
+
+    # CX
+    for o, t in enumerate(targets):
+        target = o + n
+        gates.append(CXGate(target, t))
+
+    # forced measurement of magic state bits
+    for o in range(len(targets)):
+        gates.append(forced_measurement(0 + n, 0))
+
+    return CompositeCliffordGate(gates, name="diagonal")
+
+
+def _single_iteration_zipped(zipped):
+    (circuit, n, sum_n, magic_lengths, coefficient_of_interest) = zipped[0]
+    combination = zipped[1:]
+    return _simulate_single_decomposition(
+        combination, circuit, n, sum_n, magic_lengths, coefficient_of_interest
+    )
+
+
+# combination is the combination of magic state decompositions for this iteration
+# circuit is the circuit to run
+# n is the number of qubits in the circuit
+# k is the max over magic state qubits
+# coefficient_of_interest is the coefficient of interest
+def _simulate_single_decomposition(
+    combination: list[tuple[complex, list]],
+    circuit: list,
+    n: int,
+    k: int,
+    coefficient_of_interest: list,
+):
+    # print(combination)
+    # print()
+
+    # build magic constant
+    const = 1
+    for c, _ in combination:
+        const = const * c
+
+    # print("")
+    # print("**Simulating a single iteration: for ",coefficient_of_interest, "with const", const, "**")
+
+    # build magic state
+    state = CHState.basis(s=[0 for _ in range(n + k)] + [1])
+
+    aux_eq_1 = n + k  # index of the axiliary bit fixed to 1
+
+    # print("Running on magic state:")
+    # print_state(state)
+    # now simulate circuit
+
+    diagonal_gate_idx = 0
+
+    # offset = 0
+    for gate in circuit:
+        # print("applying", gate, "to obtain")
+        if isinstance(gate, dict) and gate.get("name") == "diagonal":
+            # offset += len(gate.get("qubits"))
+            # is diagonal gate!
+            target_qubits = gate.get("qubits")
+            (_, magic_state_init) = combination[diagonal_gate_idx]
+
+            diagGate = construct_diagonalGate(
+                target_qubits, magic_state_init, n, aux_eq_1
+            )
+            # print("Diagonal gate:",diagGate)
+            state = state | diagGate
+
+            diagonal_gate_idx += 1
+        elif str(gate).startswith("X"):
+            # NOTE applying X gates somehow doesn't work, so we'll just apply a CX using the aux bit instead
+            _, bit = gate.data()
+            # print("X(",bit,")")
+            state = state | CXGate(bit, aux_eq_1)
+        else:
+            # print(gate)
+            state = state | gate
+
+        # print("state after application:")
+        # print_state(state)
+
+    # extract information about coefficient on ket0^n
+    full_coeff_of_interest = (
+        coefficient_of_interest + [0] * k + [1]
+    )  # includes magic state bits and aux bit
+
+    # print("final state:")
+    # print_state(state) # ATTN: runtime O(2^n)
+    # print("full coeff of interest:", full_coeff_of_interest)
+
+    coefficient = MeasurementOutcome(full_coeff_of_interest).applyCH(state)
+
+    contribution = const * coefficient
+
+    # print("const: ", const, "contribution:", "{:.3f} + {:.3f}j".format(contribution.real, contribution.imag))
+
+    return contribution
+
+
+# circuit is the circuit C to be simulated
+# coefficient_of_interest is a bit string x s.t the output is <x | C | 0^n >
+def simulate(circuit: list, coefficient_of_interest: list | str, timeout=-1) -> float:
+    if not (type(circuit) is list):
+        raise TypeError("Variable 'circuit' should be a list")
+    # TODO add some healthy sanity checking here
+
+    # also supports representing coefficient_of_interest as a string, i.e. "00" instead of [0,0]
+    if type(coefficient_of_interest) is str:
+        coefficient_of_interest = [int(c) for c in coefficient_of_interest]
+
+    n = len(coefficient_of_interest)
+
+    # preprocess
+
+    magic_state = []
+    k = 0  # max magic state length
+
+    for gate in circuit:
+        if isinstance(gate, dict) and gate.get("name") == "diagonal":
+            # is diagonal gate!
+            magic_length = len(gate.get("qubits"))
+            k = max(k, magic_length)
+
+            magic_state.append(gate.get("magic"))
+
+    # simulate
+
+    result = 0
+
+    # to_iter = [[(decomposition, circuit, n, k, coefficient_of_interest)]] + magic_state
+
+    # with Pool(processes=1) as pool:  # Adjust the number of processes as needed
+    #    result += sum(pool.map(_single_iteration_zipped, product(*to_iter)))
+
+    product_size = 1
+    for x in magic_state:
+        product_size = product_size * len(x)
+
+    start_time = time.time()
+
+    cnt = 0
+
+    for decomposition in product(*magic_state):
+        cnt += 1
+        if timeout != -1 and (time.time() - start_time > timeout):
+            return -200
+
+        if cnt != -1 and (time.time() - start_time > 5 * 60):  # 5 mins
+            dt = time.time() - start_time
+            total_time_estimate_log = (
+                math.log(product_size) + math.log(dt) - math.log(cnt)
+            )
+            print("dt: ", dt)
+            print("product_size: ", product_size)
+            print("cnt: ", cnt)
+            print("total time est log: ", total_time_estimate_log)
+            if total_time_estimate_log > math.log(60 * 60):  # 1 hr
+                return -200  # timeout
+            else:
+                cnt = -1  # stop checking for this
+
+        contribution = _simulate_single_decomposition(
+            decomposition, circuit, n, k, coefficient_of_interest
+        )
+        result += contribution
+
+    return result
