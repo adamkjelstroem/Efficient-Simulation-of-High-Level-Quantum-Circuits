@@ -1,0 +1,155 @@
+from qiskit import QuantumCircuit, transpile
+import os
+import simulator
+import time
+import json
+from qiskit_aer import AerSimulator
+import datetime
+
+# TODO rewrite all of this
+MAX_MEMORY_MB = 10000  # 10 GB
+# NOTE we have 16 GB on this computer, so this is ok
+MAX_QUBITS = 1000  # matches biggest benchmark we have
+
+
+# returns time in seconds
+def timer(func):
+    t1 = time.time()
+    res = func()
+    t2 = time.time()
+    return t2 - t1, res
+
+
+def timer_for_our_tool(circuit):
+    internal_format, n = simulator.from_qiskit(circuit)
+    our_tool_s, simulation_result = timer(
+        lambda: simulator.simulate(
+            internal_format, [0] * n, timeout=TIMEOUT_FOR_OUR_TOOL
+        )
+    )
+    if simulation_result == -200:
+        # NOTE TIMEOUT
+        print("TIMEOUT")
+        return "TO"
+    else:
+        print("time taken (s):", our_tool_s)
+        return our_tool_s
+
+
+def transpile_using_aer_method(method):
+    aer_sim = AerSimulator(method=method, max_memory_mb=MAX_MEMORY_MB)
+
+    aer_sim.set_max_qubits(MAX_QUBITS)
+
+    return transpile(raw_circuit, aer_sim)
+
+
+if __name__ == "__main__":
+    folder_path = "benchmarks"
+
+    for filename in os.listdir(folder_path):
+        file_path = os.path.join(folder_path, filename)
+        if not os.path.isfile(file_path):  # Only process files, skip directories
+            continue
+        if not filename.endswith(".qasm"):  # Only process .qasm files
+            continue
+        if filename == ".DS_Store":
+            continue
+
+        result_file_path = os.path.join("results", filename + ".json")
+
+        if os.path.exists(result_file_path):
+            # print(f"skipping benchmark: {filename} because it has already been run")
+            continue
+
+        # print(f"Found benchmark: {filename}")
+
+        # unpack and extract info
+        [qubits, control_bits_plus_target_bit, rotated_entries] = [
+            int(x.split("-")[1]) for x in filename.split(".")[0].split("_")
+        ]
+
+        raw_circuit = QuantumCircuit.from_qasm_file(file_path)
+
+        res = {
+            "name": filename,
+            "qubits": qubits,
+            "control_bits_plus_target_bit": control_bits_plus_target_bit,
+            "ckrz_gates": rotated_entries * 3,
+        }
+
+        # run our tool:
+        TIMEOUT_FOR_OUR_TOOL = 60 * 60  # NOTE 1 hr timeout
+
+        # run our tool directly
+        res["time_our_tool_s"] = timer_for_our_tool(raw_circuit)
+
+        # compile using Qiskit (method="statevector"), then run our tool
+        # transpiled = transpile_using_aer_method("statevector")
+        # res["time_our_tool_transpiled_s"] = timer_for_our_tool(transpiled)
+        # TODO enable
+
+        # Compare against alternative methods:
+        methods = [
+            "statevector",
+            "density_matrix",
+            "matrix_product_state",
+            "extended_stabilizer",
+            # "tensor_network", # TODO can only run if we enable GPU
+        ]
+
+        print("results so far:")
+        print(json.dumps(res, indent=4))
+
+        for method in methods:
+            print("transpiling for method:", method)
+            aer_sim = AerSimulator(method=method, max_memory_mb=MAX_MEMORY_MB)
+
+            # NOTE High enough that this should not be a problem
+            aer_sim.set_max_qubits(1002)  # 1000 matches the biggest benchmark we have
+            # NOTE setting it to 1002 avoids a silly mistake where we have an extra bit...
+            # TODO should really be fixed in a different way
+            # TODO the issue is that we need n=k+1 qubits because the C^k Rz gate operates over k+1 bits
+
+            try:
+                transpiled_for_aer = transpile(raw_circuit, aer_sim)
+            except Exception as e:
+                res["time_" + method + "_s"] = str(e)
+                continue
+
+            # NOTE we need this for the weak simulator to compute any entries
+            # except in the methods "unitary" and "superop" which do not support measurements
+            if not (method in ["unitary", "superop"]):
+                transpiled_for_aer.measure_all()
+
+            print("running theirs", datetime.datetime.now())
+
+            def run_theirs():
+                aer_job = aer_sim.run(transpiled_for_aer, shots=1)
+                result = aer_job.result()
+                as_dict = result.to_dict()
+                if not as_dict["success"]:
+                    # an error occurred
+                    error_msg = as_dict["status"]
+                    if "memory" in error_msg:
+                        return "OOM"
+                    return error_msg
+                return None
+
+            time_theirs_s, err = timer(run_theirs)
+            if err is not None:
+                res["time_" + method + "_s"] = err
+            else:
+                print("time taken (s):", time_theirs_s)
+                res["time_" + method + "_s"] = time_theirs_s
+
+        to_write = json.dumps(res, indent=4)
+
+        print("writing result:")
+        print(to_write)
+
+        try:
+            with open(result_file_path, "x") as file:
+                file.write(to_write)
+        except FileExistsError:
+            continue  # do nothing
