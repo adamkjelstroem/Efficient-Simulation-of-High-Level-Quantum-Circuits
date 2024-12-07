@@ -1,0 +1,96 @@
+import json
+import matplotlib.pyplot as plt
+
+
+def get_results():
+    import os
+    import json
+
+    folder_path = "results"
+
+    results = []
+
+    for filename in os.listdir(folder_path):
+        file_path = os.path.join(folder_path, filename)
+
+        if not filename.endswith(".json"):
+            continue
+        if not os.path.isfile(file_path):  # Only process files, skip directories
+            continue
+        # print(f"Found file: {filename}")
+        with open(file_path) as f:
+            row = json.load(f)
+
+        row_data = [
+            # these columns define properties of the benchmark
+            int(row["control_bits_without_target_bit"]),
+            row["ckrz_gates"],
+        ]
+        row_results = [
+            # remaining columns describe performance of respective tools
+            row.get("time_our_tool_s", "?"),
+            row.get("time_matrix_product_state_s", "?"),
+            row.get("time_statevector_s", "?"),
+            row.get("time_density_matrix_s", "?"),
+            row.get("time_extended_stabilizer_s", "?"),
+            row.get("time_our_tool_transpiled_s", "?"),
+        ]
+
+        trim_len = 5
+
+        def format_entry(entry):
+            if type(entry) is float:
+                if entry < 1:
+                    return str(int(entry * 1000)) + "ms"
+                if entry >= 60:
+                    res = str(int(entry // 60)) + "m"
+                    entry = entry % 60
+                    return res + str(int(entry)) + "s"
+                return str(entry)[:trim_len] + "s"
+
+            # style in red, because it is an error
+            res = str(entry)[:trim_len]
+            return f"\033[91m{res}\033[0m"
+
+        smallest_entry = row_results.index(
+            min([x if (type(x) is float) else row_results[0] for x in row_results])
+        )
+        for i in range(len(row_results)):
+            formatted = format_entry(row_results[i])
+            if i == smallest_entry:
+                row_results[i] = (
+                    f"\033[92m{formatted}\033[0m"  # emphasize smallest entry
+                )
+            else:
+                row_results[i] = formatted
+
+        results.append(row_data + row_results)
+    headers = [
+        "k",
+        "#CkRz",
+        "Our Simulator",
+        "MProdS",
+        "SVec",
+        "DMatr",
+        "ExtStab",
+        "Transpiled (Us)",
+    ]
+
+    return headers, results
+
+
+from tabulate import tabulate
+
+
+def plot_full():
+    headers, results = get_results()
+
+    results = sorted(results, key=lambda row: (row[0], row[1]))
+
+    table = tabulate(results, headers, tablefmt="plain")
+
+    print(table)
+
+
+if __name__ == "__main__":
+    plot_full()
