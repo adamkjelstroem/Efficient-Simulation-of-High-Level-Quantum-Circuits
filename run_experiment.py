@@ -102,6 +102,7 @@ if __name__ == "__main__":
         print(json.dumps(res, indent=4))
 
         for method in methods:
+            method_key = "time_" + method + "_s"
             print("transpiling for method:", method)
             aer_sim = AerSimulator(method=method, max_memory_mb=MAX_MEMORY_MB)
 
@@ -114,7 +115,7 @@ if __name__ == "__main__":
             try:
                 transpiled_for_aer = transpile(raw_circuit, aer_sim)
             except Exception as e:
-                res["time_" + method + "_s"] = str(e)
+                res[method_key] = str(e)
                 continue
 
             # NOTE we need this for the weak simulator to compute any entries
@@ -138,10 +139,10 @@ if __name__ == "__main__":
 
             time_theirs_s, err = timer(run_theirs)
             if err is not None:
-                res["time_" + method + "_s"] = err
+                res[method_key] = err
             else:
                 print("time taken (s):", time_theirs_s)
-                res["time_" + method + "_s"] = time_theirs_s
+                res[method_key] = time_theirs_s
 
         to_write = json.dumps(res, indent=4)
 
