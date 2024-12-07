@@ -1,0 +1,7 @@
+{
+    "name": "bits-50_targetbits-50_rotatedentries-3.qasm",
+    "qubits": 50,
+    "control_bits_without_target_bit": 50,
+    "ckrz_gates": 9,
+    "time_our_tool_s": 2.689608335494995
+}

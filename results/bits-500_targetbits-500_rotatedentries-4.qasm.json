@@ -1,0 +1,7 @@
+{
+    "name": "bits-500_targetbits-500_rotatedentries-4.qasm",
+    "qubits": 500,
+    "control_bits_without_target_bit": 500,
+    "ckrz_gates": 12,
+    "time_our_tool_s": "TODO"
+}

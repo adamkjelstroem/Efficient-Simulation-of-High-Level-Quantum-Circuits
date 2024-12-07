@@ -1,0 +1,9 @@
+{
+    "name": "bits-1000_targetbits-1000_rotatedentries-3.qasm",
+    "qubits": 1000,
+    "control_bits_without_target_bit": 1000,
+    "ckrz_gates": 9,
+    "time_our_tool_s": 0.0003898143768310547,
+    "time_statevector_s": "OOM",
+    "time_density_matrix_s": "OOM"
+}
