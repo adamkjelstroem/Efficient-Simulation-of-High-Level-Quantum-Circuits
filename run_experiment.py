@@ -58,51 +58,60 @@ if __name__ == "__main__":
 
         result_file_path = os.path.join("results", filename + ".json")
 
-        if os.path.exists(result_file_path):
-            # print(f"skipping benchmark: {filename} because it has already been run")
-            continue
-
-        # print(f"Found benchmark: {filename}")
-
         # unpack and extract info
         [qubits, control_bits_without_target_bit, rotated_entries] = [
             int(x.split("-")[1]) for x in filename.split(".")[0].split("_")
         ]
 
-        raw_circuit = QuantumCircuit.from_qasm_file(file_path)
+        # if qubits > 202:
+        #    continue  # skip these for now
 
-        res = {
-            "name": filename,
-            "qubits": qubits,
-            "control_bits_without_target_bit": control_bits_without_target_bit,
-            "ckrz_gates": rotated_entries * 3,
-        }
+        if os.path.exists(result_file_path):
+            with open(result_file_path) as f:
+                res = json.load(f)
+            # print(f"skipping benchmark: {filename} because it has already been run")
+            # continue
+        else:
+            res = {
+                "name": filename,
+                "qubits": qubits,
+                "control_bits_without_target_bit": control_bits_without_target_bit,
+                "ckrz_gates": rotated_entries * 3,
+            }
+
+        print("results so far:")
+        print(json.dumps(res, indent=4))
+
+        raw_circuit = QuantumCircuit.from_qasm_file(file_path)
 
         # run our tool:
         TIMEOUT_FOR_OUR_TOOL = 60 * 60  # NOTE 1 hr timeout
 
         # run our tool directly
-        res["time_our_tool_s"] = timer_for_our_tool(raw_circuit)
+        if "time_our_tool_s" not in res:
+            print("running our tool", datetime.datetime.now())
+            res["time_our_tool_s"] = timer_for_our_tool(raw_circuit)
 
         # compile using Qiskit (method="statevector"), then run our tool
-        # transpiled = transpile_using_aer_method("statevector")
-        # res["time_our_tool_transpiled_s"] = timer_for_our_tool(transpiled)
-        # TODO enable
+        if "time_our_tool_transpiled_s" not in res:
+            # transpiled = transpile_using_aer_method("statevector")
+            # res["time_our_tool_transpiled_s"] = timer_for_our_tool(transpiled)
+            # TODO enable
+            pass
 
         # Compare against alternative methods:
         methods = [
+            # "matrix_product_state",  # TODO skipping this for now, as we need 'manual' timeout
             "statevector",
             "density_matrix",
-            "matrix_product_state",
             "extended_stabilizer",
             # "tensor_network", # TODO can only run if we enable GPU
         ]
 
-        print("results so far:")
-        print(json.dumps(res, indent=4))
-
         for method in methods:
             method_key = "time_" + method + "_s"
+            if method_key in res:
+                continue
             print("transpiling for method:", method)
             aer_sim = AerSimulator(method=method, max_memory_mb=MAX_MEMORY_MB)
 
