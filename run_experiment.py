@@ -150,7 +150,7 @@ if __name__ == "__main__":
         print(to_write)
 
         try:
-            with open(result_file_path, "x") as file:
+            with open(result_file_path, "w") as file:
                 file.write(to_write)
         except FileExistsError:
             continue  # do nothing
