@@ -65,7 +65,7 @@ if __name__ == "__main__":
         # print(f"Found benchmark: {filename}")
 
         # unpack and extract info
-        [qubits, control_bits_plus_target_bit, rotated_entries] = [
+        [qubits, control_bits_without_target_bit, rotated_entries] = [
             int(x.split("-")[1]) for x in filename.split(".")[0].split("_")
         ]
 
@@ -74,7 +74,7 @@ if __name__ == "__main__":
         res = {
             "name": filename,
             "qubits": qubits,
-            "control_bits_plus_target_bit": control_bits_plus_target_bit,
+            "control_bits_without_target_bit": control_bits_without_target_bit,
             "ckrz_gates": rotated_entries * 3,
         }
 
