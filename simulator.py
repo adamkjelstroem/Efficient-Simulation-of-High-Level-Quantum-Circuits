@@ -366,7 +366,8 @@ def simulate(circuit: list, coefficient_of_interest: list | str, timeout=-1) -> 
         return -200  # bail out fast
 
     for decomposition in product(*magic_state):
-        cnt += 1
+        if cnt != -1:
+            cnt += 1
         if timeout != -1 and (time.time() - start_time > timeout):
             return -200
 
