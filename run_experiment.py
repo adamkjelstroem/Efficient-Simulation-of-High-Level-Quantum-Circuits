@@ -9,7 +9,7 @@ import datetime
 # TODO rewrite all of this
 MAX_MEMORY_MB = 10000  # 10 GB
 # NOTE we have 16 GB on this computer, so this is ok
-MAX_QUBITS = 1000  # matches biggest benchmark we have
+MAX_QUBITS = 1001  # matches biggest benchmark we have, plus a small 'off-by-one' margin
 
 
 # returns time in seconds
