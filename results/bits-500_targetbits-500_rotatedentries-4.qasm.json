@@ -3,7 +3,6 @@
     "qubits": 500,
     "control_bits_without_target_bit": 500,
     "ckrz_gates": 12,
-    "time_our_tool_s": "TODO",
     "time_our_tool_transpiled_s": "TO",
     "time_statevector_s": "OOM",
     "time_density_matrix_s": "OOM",
