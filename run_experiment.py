@@ -82,13 +82,15 @@ if __name__ == "__main__":
         print("results so far:")
         print(json.dumps(res, indent=4))
 
-        raw_circuit = QuantumCircuit.from_qasm_file(file_path)
+        raw_circuit = None
 
         # run our tool:
         TIMEOUT_FOR_OUR_TOOL = 60 * 60  # NOTE 1 hr timeout
 
         # run our tool directly
         if "time_our_tool_s" not in res:
+            if raw_circuit is None:
+                raw_circuit = QuantumCircuit.from_qasm_file(file_path)
             print("running our tool", datetime.datetime.now())
             res["time_our_tool_s"] = timer_for_our_tool(raw_circuit)
 
@@ -98,6 +100,8 @@ if __name__ == "__main__":
             # res["time_our_tool_transpiled_s"] = timer_for_our_tool(transpiled)
             # TODO enable
             pass
+            if raw_circuit is None:
+                raw_circuit = QuantumCircuit.from_qasm_file(file_path)
 
         # Compare against alternative methods:
         methods = [
@@ -112,6 +116,10 @@ if __name__ == "__main__":
             method_key = "time_" + method + "_s"
             if method_key in res:
                 continue
+
+            if raw_circuit is None:
+                raw_circuit = QuantumCircuit.from_qasm_file(file_path)
+
             print("transpiling for method:", method)
             aer_sim = AerSimulator(method=method, max_memory_mb=MAX_MEMORY_MB)
 
