@@ -3,5 +3,9 @@
     "qubits": 5,
     "control_bits_without_target_bit": 5,
     "ckrz_gates": 12,
-    "time_our_tool_s": 0.4501669406890869
+    "time_our_tool_s": 0.4501669406890869,
+    "time_our_tool_transpiled_s": "TO",
+    "time_statevector_s": 0.006706953048706055,
+    "time_density_matrix_s": 0.007481098175048828,
+    "time_extended_stabilizer_s": "OOM"
 }
