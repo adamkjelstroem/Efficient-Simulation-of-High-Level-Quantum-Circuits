@@ -361,6 +361,10 @@ def simulate(circuit: list, coefficient_of_interest: list | str, timeout=-1) -> 
 
     cnt = 0
 
+    print("product size: ", product_size)
+    if product_size > 10**15:  # 10^15 is absurdly large, so this is safe
+        return -200  # bail out fast
+
     for decomposition in product(*magic_state):
         cnt += 1
         if timeout != -1 and (time.time() - start_time > timeout):
