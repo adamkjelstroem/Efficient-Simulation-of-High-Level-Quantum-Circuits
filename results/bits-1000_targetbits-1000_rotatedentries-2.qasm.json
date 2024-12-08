@@ -5,5 +5,6 @@
     "ckrz_gates": 6,
     "time_our_tool_s": 7.70262885093689,
     "time_statevector_s": "OOM",
-    "time_density_matrix_s": "OOM"
+    "time_density_matrix_s": "OOM",
+    "time_extended_stabilizer_s": "OOM"
 }
