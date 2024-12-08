@@ -36,7 +36,7 @@ def timer_for_our_tool(circuit):
         return our_tool_s
 
 
-def transpile_using_aer_method(method):
+def transpile_using_aer_method(method, raw_circuit):
     aer_sim = AerSimulator(method=method, max_memory_mb=MAX_MEMORY_MB)
 
     aer_sim.set_max_qubits(MAX_QUBITS)
@@ -96,12 +96,18 @@ if __name__ == "__main__":
 
         # compile using Qiskit (method="statevector"), then run our tool
         if "time_our_tool_transpiled_s" not in res:
-            # transpiled = transpile_using_aer_method("statevector")
-            # res["time_our_tool_transpiled_s"] = timer_for_our_tool(transpiled)
-            # TODO enable
-            pass
             if raw_circuit is None:
                 raw_circuit = QuantumCircuit.from_qasm_file(file_path)
+            print("transpiling for method: time_our_tool_transpiled_s")
+            transpiled = transpile_using_aer_method("extended_stabilizer", raw_circuit)
+
+            non_stabilizer_count = transpiled.count_ops().get("rz", 0)
+
+            if non_stabilizer_count > 50:
+                res["time_our_tool_transpiled_s"] = "TO"
+            else:
+                print(transpiled.count_ops())
+                res["time_our_tool_transpiled_s"] = timer_for_our_tool(transpiled)
 
         # Compare against alternative methods:
         methods = [
