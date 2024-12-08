@@ -91,6 +91,10 @@ def from_qiskit(input: QiskitQC) -> tuple[list, int]:
                 output.append(SGate(indices[0]))
             else:
                 output.append(CkRzGate(indices, angle))
+        elif op_name == "sx":  # sqrt(X) = HSH
+            output.append(HGate(indices[0]))
+            output.append(SGate(indices[0]))
+            output.append(HGate(indices[0]))
 
         else:
             # TODO extend to parse other gates as well
