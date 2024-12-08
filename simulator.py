@@ -76,7 +76,8 @@ def from_qiskit(input: QiskitQC) -> tuple[list, int]:
                 el.operation.params[1],
                 el.operation.params[2],
             )
-        elif op_name == "p":  # R_z(angle)
+        elif op_name == "p" or op_name == "rz":  # R_z(angle)
+            # NOTE these two are equivalent up to global phase, which is good enough for us
             angle = el.operation.params[0]
 
             # we prefer S gates, obviously
