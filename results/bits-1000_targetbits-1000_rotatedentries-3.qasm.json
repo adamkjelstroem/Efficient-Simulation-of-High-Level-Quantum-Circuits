@@ -4,5 +4,8 @@
     "control_bits_without_target_bit": 1000,
     "ckrz_gates": 9,
     "time_statevector_s": "OOM",
-    "time_density_matrix_s": "OOM"
+    "time_density_matrix_s": "OOM",
+    "time_extended_stabilizer_s": "OOM",
+    "time_our_tool_transpiled_s": "TO",
+    "time_our_tool_s": 102.17896795272827
 }

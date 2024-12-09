@@ -7,5 +7,6 @@
     "time_statevector_s": 0.00530695915222168,
     "time_density_matrix_s": 3.1541240215301514,
     "time_extended_stabilizer_s": "OOM",
-    "time_our_tool_transpiled_s": "TO"
+    "time_our_tool_transpiled_s": "TO",
+    "time_matrix_product_state_s": 0.006571054458618164
 }

@@ -6,5 +6,6 @@
     "time_our_tool_transpiled_s": "TO",
     "time_statevector_s": "OOM",
     "time_density_matrix_s": "OOM",
-    "time_extended_stabilizer_s": "OOM"
+    "time_extended_stabilizer_s": "OOM",
+    "time_our_tool_s": 415.0044741630554
 }
