@@ -111,7 +111,7 @@ if __name__ == "__main__":
 
         # Compare against alternative methods:
         methods = [
-            # "matrix_product_state",  # TODO skipping this for now, as we need 'manual' timeout
+            "matrix_product_state",
             "statevector",
             "density_matrix",
             "extended_stabilizer",
