@@ -27,13 +27,14 @@ def get_results():
             row["ckrz_gates"] // 3,
         ]
         row_results = [
-            # remaining columns describe performance of respective tools
+            # our results
             row.get("time_our_tool_s", "?"),
+            row.get("time_our_tool_transpiled_s", "?"),
+            # baselines
             row.get("time_matrix_product_state_s", "?"),
             row.get("time_statevector_s", "?"),
             row.get("time_density_matrix_s", "?"),
             row.get("time_extended_stabilizer_s", "?"),
-            row.get("time_our_tool_transpiled_s", "?"),
         ]
 
         trim_len = 5
@@ -69,11 +70,11 @@ def get_results():
         "n",
         "#CkU",
         "Our Simulator",
+        "Transpiled",
         "MProdS",
         "SVec",
         "DMatr",
         "ExtStab",
-        "Transpiled",
     ]
 
     return headers, results
