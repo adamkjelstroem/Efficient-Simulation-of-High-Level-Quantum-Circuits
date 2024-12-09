@@ -24,7 +24,7 @@ def get_results():
         row_data = [
             # these columns define properties of the benchmark
             int(row["control_bits_without_target_bit"]),
-            row["ckrz_gates"],
+            row["ckrz_gates"] // 3,
         ]
         row_results = [
             # remaining columns describe performance of respective tools
@@ -66,14 +66,14 @@ def get_results():
 
         results.append(row_data + row_results)
     headers = [
-        "k",
-        "#CkRz",
+        "n",
+        "#CkU",
         "Our Simulator",
         "MProdS",
         "SVec",
         "DMatr",
         "ExtStab",
-        "Transpiled (Us)",
+        "Transpiled",
     ]
 
     return headers, results
