@@ -83,7 +83,7 @@ def generate_dictionary(bits, entries):
     return {k: random_complex() for k in generate_unique_bit_strings(entries, bits)}
 
 
-def generate_CVO_QRAM_bencmarks():
+def generate_CVO_QRAM_benchmarks():
     for qubits in [5, 10, 20, 50, 100, 200, 500, 1000]:  # TODO 1000
         for entries in [1, 2, 3, 4]:
             circuit = cvoqram(generate_dictionary(qubits, entries))
@@ -150,4 +150,4 @@ def comparator_circuit(
 
 if __name__ == "__main__":
     # generate instances
-    generate_CVO_QRAM_bencmarks()
+    generate_CVO_QRAM_benchmarks()
