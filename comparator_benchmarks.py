@@ -78,29 +78,3 @@ def gen_circuit(num_qubits):
     circuit = circuit.compose(compare_circuit)
 
     return circuit
-
-
-def generate_comparator_benchmarks():
-    for double_qubits in [5, 10, 20, 50, 100, 200, 500, 1000]:
-        qubits = double_qubits // 2
-        # NOTE we need TWO bit strings of length 'qubits', hence the division by 2
-
-        filename = f"benchmarks_comparator/bits-{qubits}.qasm"
-        if os.path.exists(filename):
-            print(
-                f"skipping benchmark: {filename} because it has already been generated"
-            )
-            continue
-
-        circuit = gen_circuit(qubits)
-
-        try:
-            with open(filename, "x") as file:
-                file.write(qasm.dumps(circuit))
-        except FileExistsError:
-            continue
-
-
-if __name__ == "__main__":
-    # generate instances
-    generate_comparator_benchmarks()
