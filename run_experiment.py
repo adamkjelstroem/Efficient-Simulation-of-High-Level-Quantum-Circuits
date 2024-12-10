@@ -180,3 +180,42 @@ def benchmarks(folder_path):
                 file.write(to_write)
         except FileExistsError:
             continue  # do nothing
+
+
+def benchmarks_comparator():
+    results_folder = "results_comparator"
+    for size in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]:
+        filename = f"size-{size}.json"
+        result_file_path = os.path.join(results_folder, filename)
+
+        if os.path.exists(result_file_path):
+            with open(result_file_path) as f:
+                res = json.load(f)
+            # print(f"skipping benchmark: {filename} because it has already been run")
+            # continue
+        else:
+            res = {"size": size, "qubits": size * 3 + 1}
+
+        print("result so far:")
+        print(json.dumps(res, indent=4))
+
+        # generate benchmark
+        circuit = generate_comparator_circuit(size)
+
+        # run benchmark
+        res = run_on_raw_circuit(lambda: circuit, res)
+
+        to_write = json.dumps(res, indent=4)
+        print("writing result:")
+        print(to_write)
+        # store result
+        try:
+            with open(result_file_path, "w") as file:
+                file.write(to_write)
+        except FileExistsError:
+            continue  # do nothing
+
+
+if __name__ == "__main__":
+    # benchmarks("benchmarks")
+    benchmarks_comparator()
