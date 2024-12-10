@@ -14,9 +14,7 @@ def comparator_circuit(
 ):
     """comparator circuit for B > A, input is number of qubits for comparison
     and output is the comparator circuit"""
-    num_qubits = register_x.size
-    assert register_y.size == num_qubits
-    assert eq_anc.size == num_qubits
+    num_qubits = len(register_x)
     circuit = QuantumCircuit(*circuit.qregs)
 
     # For comparator of two sequences A[0]A[1]...A[n] and B[0]B[1]...B[n]:
@@ -29,7 +27,7 @@ def comparator_circuit(
         circuit.ccx(register_x[i], register_y[i], eq_anc[i], "11")
         circuit.ccx(register_x[i], register_y[i], eq_anc[i], "00")
 
-    circuit.barrier()
+    # circuit.barrier()
     # Adding composite equality gates with inequality conjunction:
     for i in range(num_qubits):
         # for ith qubit, we encode the term : (~A[i] B[i] X[i+1]...X[n])
@@ -51,27 +49,25 @@ def comparator_circuit(
     return circuit
 
 
-def gen_circuit(num_qubits):
+# size is the size of each bit string to compare
+def gen_circuit(size):
 
-    A = np.random.randint(0, 2, num_qubits)
-    B = np.random.randint(0, 2, num_qubits)
+    A_reg = [j for j in range(size)]
+    B_reg = [j + size for j in range(size)]
 
-    A_reg = QuantumRegister(num_qubits, "A")
-    B_reg = QuantumRegister(num_qubits, "B")
+    eq_anc = [j + size * 2 for j in range(size)]
+    output_register = [size * 3]
 
-    output_register = QuantumRegister(1, "output_register")
-    eq_anc = QuantumRegister(num_qubits, "eq_anc")
-
-    circuit = QuantumCircuit(A_reg, B_reg, eq_anc, output_register)
+    circuit = QuantumCircuit(size * 3 + 1)
 
     # run this on a superposition
-    for j in range(A.size):
+    for j in range(size):
         circuit.h(A_reg[j])
 
-    for j in range(B.size):
+    for j in range(size):
         circuit.h(B_reg[j])
 
-    circuit.barrier()
+    # circuit.barrier()
 
     compare_circuit = comparator_circuit(A_reg, B_reg, output_register, eq_anc, circuit)
 
