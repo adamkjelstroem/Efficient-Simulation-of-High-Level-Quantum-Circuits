@@ -42,7 +42,7 @@ def get_results(folder_path, metadata, result_data, format_metadata=[]):
             return f"\033[91m{res}\033[0m"
 
         smallest_entry = row_results.index(
-            min([x if (type(x) is float) else row_results[0] for x in row_results])
+            min([x if (type(x) is float) else 10000000 for x in row_results])
         )
         for i in range(len(row_results)):
             formatted = format_entry(row_results[i])
