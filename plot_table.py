@@ -88,9 +88,43 @@ def plot_full_CVO_QRAM():
 
     results = sorted(results, key=lambda row: (row[0], row[1]))
 
-    table = tabulate(results, headers, tablefmt="plain")
+    table = tabulate(results, headers, tablefmt="latex")
 
     print(table)
+
+
+def plot_full_comparator():
+    results = get_results(
+        "results_comparator",
+        ["size", "qubits"],
+        [
+            "time_our_tool_s",
+            "time_our_tool_transpiled_s",
+            "time_matrix_product_state_s",
+            "time_statevector_s",
+            "time_density_matrix_s",
+            "time_extended_stabilizer_s",
+        ],
+    )
+
+    headers = [
+        "|x|",
+        "n",
+        "Our Simulator",
+        "Transpiled",
+        "MProdS",
+        "SVec",
+        "DMatr",
+        "ExtStab",
+    ]
+
+    results = sorted(results, key=lambda row: row[0])
+
+    table = tabulate(results, headers, tablefmt="plain")
+
+    print()
+    print(table)
+    print()
 
 
 if __name__ == "__main__":
