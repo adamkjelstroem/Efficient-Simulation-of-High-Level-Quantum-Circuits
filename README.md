@@ -37,7 +37,7 @@ TODO describe benchmark parameters
 
 ### Benchmark generation
 
-To perform benchmark generation, run ```python3 gen_benchmarks.py```
+To perform benchmark generation, run ```python3 gen_CVO_QRAM_benchmarks.py```
 
 ### Running benchmarks
 
