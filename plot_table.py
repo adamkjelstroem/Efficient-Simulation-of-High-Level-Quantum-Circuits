@@ -2,7 +2,7 @@ import json
 import matplotlib.pyplot as plt
 
 
-def get_results():
+def get_results(metadata, result_data, format_metadata=[]):
     import os
     import json
 
@@ -21,21 +21,11 @@ def get_results():
         with open(file_path) as f:
             row = json.load(f)
 
-        row_data = [
-            # these columns define properties of the benchmark
-            int(row["control_bits_without_target_bit"]),
-            row["ckrz_gates"] // 3,
-        ]
-        row_results = [
-            # our results
-            row.get("time_our_tool_s", "?"),
-            row.get("time_our_tool_transpiled_s", "?"),
-            # baselines
-            row.get("time_matrix_product_state_s", "?"),
-            row.get("time_statevector_s", "?"),
-            row.get("time_density_matrix_s", "?"),
-            row.get("time_extended_stabilizer_s", "?"),
-        ]
+        row_data = [row.get(k, "?") for k in metadata]
+        row_results = [row.get(k, "?") for k in result_data]
+
+        for i, f in format_metadata:
+            row_data[i] = f(row_data[i])
 
         trim_len = 5
 
@@ -66,6 +56,26 @@ def get_results():
                 row_results[i] = formatted
 
         results.append(row_data + row_results)
+    return results
+
+
+from tabulate import tabulate
+
+
+def plot_full_CVO_QRAM():
+    results = get_results(
+        ["control_bits_without_target_bit", "ckrz_gates"],
+        [
+            "time_our_tool_s",
+            "time_our_tool_transpiled_s",
+            "time_matrix_product_state_s",
+            "time_statevector_s",
+            "time_density_matrix_s",
+            "time_extended_stabilizer_s",
+        ],
+        [(1, lambda x: int(x) // 3)],
+    )
+
     headers = [
         "n",
         "#CkU",
@@ -77,15 +87,6 @@ def get_results():
         "ExtStab",
     ]
 
-    return headers, results
-
-
-from tabulate import tabulate
-
-
-def plot_full():
-    headers, results = get_results()
-
     results = sorted(results, key=lambda row: (row[0], row[1]))
 
     table = tabulate(results, headers, tablefmt="plain")
@@ -94,4 +95,4 @@ def plot_full():
 
 
 if __name__ == "__main__":
-    plot_full()
+    plot_full_CVO_QRAM()
