@@ -7,10 +7,11 @@ from qiskit_aer import AerSimulator
 import datetime
 from comparator_benchmarks import gen_circuit as generate_comparator_circuit
 
-# TODO rewrite all of this
 MAX_MEMORY_MB = 10000  # 10 GB
 # NOTE we have 16 GB on this computer, so this is ok
 MAX_QUBITS = 1001  # matches biggest benchmark we have, plus a small 'off-by-one' margin
+
+TIMEOUT_FOR_OUR_TOOL = 60 * 60  # NOTE 1 hr
 
 
 # returns time in seconds
