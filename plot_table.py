@@ -2,11 +2,9 @@ import json
 import matplotlib.pyplot as plt
 
 
-def get_results(metadata, result_data, format_metadata=[]):
+def get_results(folder_path, metadata, result_data, format_metadata=[]):
     import os
     import json
-
-    folder_path = "results"
 
     results = []
 
@@ -64,6 +62,7 @@ from tabulate import tabulate
 
 def plot_full_CVO_QRAM():
     results = get_results(
+        "results",
         ["control_bits_without_target_bit", "ckrz_gates"],
         [
             "time_our_tool_s",
