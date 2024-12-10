@@ -5,6 +5,7 @@ import time
 import json
 from qiskit_aer import AerSimulator
 import datetime
+from comparator_benchmarks import gen_circuit as generate_comparator_circuit
 
 # TODO rewrite all of this
 MAX_MEMORY_MB = 10000  # 10 GB
@@ -44,9 +45,93 @@ def transpile_using_aer_method(method, raw_circuit):
     return transpile(raw_circuit, aer_sim)
 
 
-if __name__ == "__main__":
-    folder_path = "benchmarks"
+def run_on_raw_circuit(get_raw_circuit, res):
+    raw_circuit = None
 
+    # run our tool directly
+    if "time_our_tool_s" not in res:
+        if raw_circuit is None:
+            raw_circuit = get_raw_circuit()
+        print("running our tool", datetime.datetime.now())
+        res["time_our_tool_s"] = timer_for_our_tool(raw_circuit)
+
+    # compile using Qiskit (method="statevector"), then run our tool
+    if "time_our_tool_transpiled_s" not in res:
+        if raw_circuit is None:
+            raw_circuit = get_raw_circuit()
+        print("transpiling for method: time_our_tool_transpiled_s")
+        transpiled = transpile_using_aer_method("extended_stabilizer", raw_circuit)
+
+        non_stabilizer_count = transpiled.count_ops().get("rz", 0)
+
+        if non_stabilizer_count > 50:
+            res["time_our_tool_transpiled_s"] = "TO"
+        else:
+            print(transpiled.count_ops())
+            res["time_our_tool_transpiled_s"] = timer_for_our_tool(transpiled)
+
+    # Compare against alternative methods:
+    methods = [
+        "matrix_product_state",
+        "statevector",
+        "density_matrix",
+        "extended_stabilizer",
+        # "tensor_network", # TODO can only run if we enable GPU
+    ]
+
+    for method in methods:
+        method_key = "time_" + method + "_s"
+        if method_key in res:
+            continue
+
+        if raw_circuit is None:
+            raw_circuit = get_raw_circuit()
+
+        print("transpiling for method:", method)
+        aer_sim = AerSimulator(method=method, max_memory_mb=MAX_MEMORY_MB)
+
+        # NOTE High enough that this should not be a problem
+        aer_sim.set_max_qubits(1002)  # 1000 matches the biggest benchmark we have
+        # NOTE setting it to 1002 avoids a silly mistake where we have an extra bit...
+        # TODO should really be fixed in a different way
+        # TODO the issue is that we need n=k+1 qubits because the C^k Rz gate operates over k+1 bits
+
+        try:
+            transpiled_for_aer = transpile(raw_circuit, aer_sim)
+        except Exception as e:
+            res[method_key] = str(e)
+            continue
+
+        # NOTE we need this for the weak simulator to compute any entries
+        # except in the methods "unitary" and "superop" which do not support measurements
+        if not (method in ["unitary", "superop"]):
+            transpiled_for_aer.measure_all()
+
+        print("running theirs", datetime.datetime.now())
+
+        def run_theirs():
+            aer_job = aer_sim.run(transpiled_for_aer, shots=1)
+            result = aer_job.result()
+            as_dict = result.to_dict()
+            if not as_dict["success"]:
+                # an error occurred
+                error_msg = as_dict["status"]
+                if "memory" in error_msg:
+                    return "OOM"
+                return error_msg
+            return None
+
+        time_theirs_s, err = timer(run_theirs)
+        if err is not None:
+            res[method_key] = err
+        else:
+            print("time taken (s):", time_theirs_s)
+            res[method_key] = time_theirs_s
+    return res
+
+
+# run all benchmarks in 'folder_path'
+def benchmarks(folder_path):
     for filename in os.listdir(folder_path):
         file_path = os.path.join(folder_path, filename)
         if not os.path.isfile(file_path):  # Only process files, skip directories
@@ -82,90 +167,7 @@ if __name__ == "__main__":
         print("results so far:")
         print(json.dumps(res, indent=4))
 
-        raw_circuit = None
-
-        # run our tool:
-        TIMEOUT_FOR_OUR_TOOL = 60 * 60  # NOTE 1 hr timeout
-
-        # run our tool directly
-        if "time_our_tool_s" not in res:
-            if raw_circuit is None:
-                raw_circuit = QuantumCircuit.from_qasm_file(file_path)
-            print("running our tool", datetime.datetime.now())
-            res["time_our_tool_s"] = timer_for_our_tool(raw_circuit)
-
-        # compile using Qiskit (method="statevector"), then run our tool
-        if "time_our_tool_transpiled_s" not in res:
-            if raw_circuit is None:
-                raw_circuit = QuantumCircuit.from_qasm_file(file_path)
-            print("transpiling for method: time_our_tool_transpiled_s")
-            transpiled = transpile_using_aer_method("extended_stabilizer", raw_circuit)
-
-            non_stabilizer_count = transpiled.count_ops().get("rz", 0)
-
-            if non_stabilizer_count > 50:
-                res["time_our_tool_transpiled_s"] = "TO"
-            else:
-                print(transpiled.count_ops())
-                res["time_our_tool_transpiled_s"] = timer_for_our_tool(transpiled)
-
-        # Compare against alternative methods:
-        methods = [
-            "matrix_product_state",
-            "statevector",
-            "density_matrix",
-            "extended_stabilizer",
-            # "tensor_network", # TODO can only run if we enable GPU
-        ]
-
-        for method in methods:
-            method_key = "time_" + method + "_s"
-            if method_key in res:
-                continue
-
-            if raw_circuit is None:
-                raw_circuit = QuantumCircuit.from_qasm_file(file_path)
-
-            print("transpiling for method:", method)
-            aer_sim = AerSimulator(method=method, max_memory_mb=MAX_MEMORY_MB)
-
-            # NOTE High enough that this should not be a problem
-            aer_sim.set_max_qubits(1002)  # 1000 matches the biggest benchmark we have
-            # NOTE setting it to 1002 avoids a silly mistake where we have an extra bit...
-            # TODO should really be fixed in a different way
-            # TODO the issue is that we need n=k+1 qubits because the C^k Rz gate operates over k+1 bits
-
-            try:
-                transpiled_for_aer = transpile(raw_circuit, aer_sim)
-            except Exception as e:
-                res[method_key] = str(e)
-                continue
-
-            # NOTE we need this for the weak simulator to compute any entries
-            # except in the methods "unitary" and "superop" which do not support measurements
-            if not (method in ["unitary", "superop"]):
-                transpiled_for_aer.measure_all()
-
-            print("running theirs", datetime.datetime.now())
-
-            def run_theirs():
-                aer_job = aer_sim.run(transpiled_for_aer, shots=1)
-                result = aer_job.result()
-                as_dict = result.to_dict()
-                if not as_dict["success"]:
-                    # an error occurred
-                    error_msg = as_dict["status"]
-                    if "memory" in error_msg:
-                        return "OOM"
-                    return error_msg
-                return None
-
-            time_theirs_s, err = timer(run_theirs)
-            if err is not None:
-                res[method_key] = err
-            else:
-                print("time taken (s):", time_theirs_s)
-                res[method_key] = time_theirs_s
+        res = run_on_raw_circuit(lambda: QuantumCircuit.from_qasm_file(file_path), res)
 
         to_write = json.dumps(res, indent=4)
 
