@@ -96,7 +96,14 @@ def from_qiskit(input: QiskitQC) -> tuple[list, int]:
             output.append(HGate(indices[0]))
             output.append(SGate(indices[0]))
             output.append(HGate(indices[0]))
-
+        elif (
+            op_name == "ccx" or op_name.startswith("ccx_") or op_name.startswith("mcx_")
+        ):
+            # C^k X gate
+            # = H C^k Rz(pi) H
+            output.append(HGate(indices[-1]))
+            output.append(CkRzGate(indices, math.pi))
+            output.append(HGate(indices[-1]))
         else:
             # TODO extend to parse other gates as well
             print("ERROR: instruction not recognized: ", op_name, el.operation, indices)
