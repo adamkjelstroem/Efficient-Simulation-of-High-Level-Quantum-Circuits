@@ -1,0 +1,10 @@
+{
+    "size": 3,
+    "qubits": 10,
+    "time_our_tool_s": 0.11762404441833496,
+    "time_our_tool_transpiled_s": "TO",
+    "time_matrix_product_state_s": 0.003165006637573242,
+    "time_statevector_s": 0.0006659030914306641,
+    "time_density_matrix_s": 0.23833703994750977,
+    "time_extended_stabilizer_s": 287.52148818969727
+}
