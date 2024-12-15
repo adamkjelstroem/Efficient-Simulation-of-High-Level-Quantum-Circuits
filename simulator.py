@@ -213,15 +213,21 @@ def construct_diagonalGate(
 
     # init magic state
     for gate in magic_state_init:
-        name, bit = gate.data()  # TODO doesn't work if gate is CX or CZ
+        if "C" in str(gate):
+            # controlled gate
+            name, target, control = gate.data()
+        else:
+            name, target = gate.data()
         if name == "H":
             # hadamard
-            gates.append(HGate(bit + n))
+            gates.append(HGate(target + n))
             # print("H(",bit+n,")")
         elif name == "X":
             # NOTE applying X gates somehow doesn't work, so we'll just apply a CX using the aux bit instead
-            gates.append(CXGate(bit + n, aux_eq_1))
+            gates.append(CXGate(target + n, aux_eq_1))
             # print("X(",bit+n,")")
+        elif name == "CX":
+            gates.append(CXGate(target + n, control + n))
         else:
             print("ERROR - not implemented:", gate)
 
