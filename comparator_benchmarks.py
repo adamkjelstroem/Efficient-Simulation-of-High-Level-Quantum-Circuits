@@ -74,3 +74,43 @@ def gen_circuit(size):
     circuit = circuit.compose(compare_circuit)
 
     return circuit
+
+
+# x, y are the lists of bits encoding x,y.
+# target is a bit s.t. after computation, target=x >_lex y
+# NOTE: the lex. highest bit is the first bit in x, y respectively
+def comparator_circuit_high_level(x: list, y: list, target):
+    from gates.cliffords import (
+        CXGate,
+        HGate,
+        XGate,
+    )
+    from simulator import DiagonalGate
+
+    assert len(x) == len(y)
+
+    bits_for_diagonal_gate = x + y + [target]
+
+    # uniform superposition
+    psi_ = [HGate(t) for t in range(len(bits_for_diagonal_gate))]
+    c = 1
+
+    magic_state = [(c, psi_)]
+
+    for i in range(len(x)):
+        psi_i = []
+        for j in range(len(x)):
+            if j < i:
+                psi_i.append(HGate(j))
+                psi_i.append(CXGate(j + len(x), j))
+            elif j == i:
+                psi_i.append(XGate(i))
+            else:
+                psi_i.append(HGate(j))
+        c_i = 1  # TODO work out this constant
+        magic_state.append((c_i, psi_i))
+
+    return [HGate(i) for i in bits_for_diagonal_gate] + [
+        DiagonalGate(bits_for_diagonal_gate, magic_state),
+        HGate(target),
+    ]
