@@ -22,11 +22,10 @@ def timer(func):
     return t2 - t1, res
 
 
-def timer_for_our_tool(circuit):
-    internal_format, n = simulator.from_qiskit(circuit)
+def timer_for_our_tool_internal_format(internal_format, qubits):
     our_tool_s, simulation_result = timer(
         lambda: simulator.simulate(
-            internal_format, [0] * n, timeout=TIMEOUT_FOR_OUR_TOOL
+            internal_format, [0] * qubits, timeout=TIMEOUT_FOR_OUR_TOOL
         )
     )
     if simulation_result == -200:
@@ -36,6 +35,11 @@ def timer_for_our_tool(circuit):
     else:
         print("time taken (s):", our_tool_s)
         return our_tool_s
+
+
+def timer_for_our_tool(circuit):
+    internal_format, n = simulator.from_qiskit(circuit)
+    return timer_for_our_tool_internal_format(internal_format, n)
 
 
 def transpile_using_aer_method(method, raw_circuit):
