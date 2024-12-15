@@ -203,6 +203,19 @@ def benchmarks_comparator():
         print("result so far:")
         print(json.dumps(res, indent=4))
 
+        key_high_level = "high_level_s"
+
+        if key_high_level not in res:
+            from comparator_benchmarks import comparator_circuit_high_level
+
+            timing_result = timer_for_our_tool_internal_format(
+                comparator_circuit_high_level(
+                    [i for i in range(size)], [i + size for i in range(size)], size * 2
+                ),
+                size * 2 + 1,
+            )
+            res[key_high_level] = timing_result
+
         # generate benchmark
         circuit = generate_comparator_circuit(size)
 
