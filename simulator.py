@@ -366,19 +366,21 @@ def simulate(circuit: list, coefficient_of_interest: list | str, timeout=-1) -> 
 
     start_time = time.time()
 
-    cnt = 0
+    NO_EARLY_TIMEOUT = -1
+    EARLY_TIMEOUT = 0
+    cnt = NO_EARLY_TIMEOUT
 
     print("product size: ", product_size)
     if product_size > 10**15:  # 10^15 is absurdly large, so this is safe
         return -200  # bail out fast
 
     for decomposition in product(*magic_state):
-        if cnt != -1:
+        if cnt != NO_EARLY_TIMEOUT:
             cnt += 1
-        if timeout != -1 and (time.time() - start_time > timeout):
+        if timeout != NO_EARLY_TIMEOUT and (time.time() - start_time > timeout):
             return -200
 
-        if cnt != -1 and (time.time() - start_time > 5 * 60):  # 5 mins
+        if cnt != NO_EARLY_TIMEOUT and (time.time() - start_time > 5 * 60):  # 5 mins
             dt = time.time() - start_time
             total_time_estimate_log = (
                 math.log(product_size) + math.log(dt) - math.log(cnt)
@@ -390,7 +392,8 @@ def simulate(circuit: list, coefficient_of_interest: list | str, timeout=-1) -> 
             if total_time_estimate_log > math.log(60 * 60):  # 1 hr
                 return -200  # timeout
             else:
-                cnt = -1  # stop checking for this
+                # it's realistic to do within 1 hr, so let it run
+                cnt = NO_EARLY_TIMEOUT
 
         contribution = _simulate_single_decomposition(
             decomposition, circuit, n, k, coefficient_of_interest
