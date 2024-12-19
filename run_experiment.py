@@ -60,7 +60,7 @@ def run_on_raw_circuit(get_raw_circuit, res):
         print("running our tool", datetime.datetime.now())
         res["time_our_tool_s"] = timer_for_our_tool(raw_circuit)
 
-    # compile using Qiskit (method="statevector"), then run our tool
+    # compile using Qiskit (method="extended_stabilizer"), then run our tool
     if "time_our_tool_transpiled_s" not in res:
         if raw_circuit is None:
             raw_circuit = get_raw_circuit()
@@ -188,7 +188,7 @@ def benchmarks(folder_path):
 
 def benchmarks_comparator():
     results_folder = "results_comparator"
-    for size in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]:
+    for size in range(1, 20):
         filename = f"size-{size}.json"
         result_file_path = os.path.join(results_folder, filename)
 
