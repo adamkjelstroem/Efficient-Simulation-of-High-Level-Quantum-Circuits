@@ -41,9 +41,13 @@ def get_results(folder_path, metadata, result_data, format_metadata=[]):
             res = str(entry)[:trim_len]
             return f"\033[91m{res}\033[0m"
 
-        smallest_entry = row_results.index(
-            min([x if (type(x) is float) else 10000000 for x in row_results])
+        NA_PLACEHOLDER = 1000000000
+
+        min_idx = min(
+            [x if (type(x) is float) else NA_PLACEHOLDER for x in row_results]
         )
+
+        smallest_entry = row_results.index(min_idx) if min_idx != NA_PLACEHOLDER else -1
         for i in range(len(row_results)):
             formatted = format_entry(row_results[i])
             if i == smallest_entry:
@@ -98,6 +102,7 @@ def plot_full_comparator():
         "results_comparator",
         ["size", "qubits"],
         [
+            "high_level_s",
             "time_our_tool_s",
             "time_our_tool_transpiled_s",
             "time_matrix_product_state_s",
@@ -110,8 +115,9 @@ def plot_full_comparator():
     headers = [
         "|x|",
         "n",
-        "Our Simulator",
-        "Transpiled",
+        "High-lvl direct sim",
+        "C^k X decomposition",
+        "T decomposition",
         "MProdS",
         "SVec",
         "DMatr",
@@ -128,4 +134,5 @@ def plot_full_comparator():
 
 
 if __name__ == "__main__":
-    plot_full_CVO_QRAM()
+    # plot_full_CVO_QRAM()
+    plot_full_comparator()
