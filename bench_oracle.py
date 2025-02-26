@@ -15,8 +15,7 @@ import time
 
 # fn_bitcount: number of bits in the input domain
 # truth_table_string: truth table encoded as a bit-string
-def gen_circuit(fn_bitcnt: int, truth_table_string: str):
-
+def gen_circuit_internal_format(fn_bitcnt: int, truth_table_string: str):
     n = fn_bitcnt + 1  # 1 target bit
     circuit = []
 
@@ -34,8 +33,12 @@ def timer(func):
     return t2 - t1, res
 
 
-circuit = gen_circuit(5, "0" * 30 + "11")
+# truth tables:
+all_0 = "00000000000000000000000000000000"  # f(x)=false
+some_pattern = "00001000001111001110011000010010"
+
+circuit = gen_circuit_internal_format(5, some_pattern)
 
 (t, _) = timer(lambda: simulate(circuit, "0" * 6))
 
-print(t)
+print(t, "s")
