@@ -9,6 +9,10 @@ import math
 import time
 
 
+# generate circuits of the form H^{otimes 5} C_\varphi X H^{otimes 5}
+# for different choices of varphi: {0,1}^5 \arrow {0,1}
+
+
 # fn_bitcount: number of bits in the input domain
 # truth_table_string: truth table encoded as a bit-string
 def gen_circuit(fn_bitcnt: int, truth_table_string: str):
