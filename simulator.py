@@ -27,6 +27,8 @@ import math
 
 from multiprocessing import Pool
 
+RES_ERR = -200
+
 
 # convert from qiskit format to the internal format
 def from_qiskit(input: QiskitQC) -> tuple[list, int]:
@@ -414,13 +416,13 @@ def simulate(circuit: list, coefficient_of_interest: list | str, timeout=-1) -> 
     if (
         product_size > 10**10
     ):  # 10^10 is absurdly large, so this is sure to take over 1 hr
-        return -200  # bail out fast
+        return RES_ERR  # bail out fast
 
     for decomposition in product(*magic_state):
         if cnt != NO_EARLY_TIMEOUT:
             cnt += 1
         if timeout != NO_EARLY_TIMEOUT and (time.time() - start_time > timeout):
-            return -200
+            return RES_ERR
 
         if cnt != NO_EARLY_TIMEOUT and (time.time() - start_time > 5 * 60):  # 5 mins
             dt = time.time() - start_time
@@ -432,7 +434,7 @@ def simulate(circuit: list, coefficient_of_interest: list | str, timeout=-1) -> 
             print("cnt: ", cnt)
             print("total time est log: ", total_time_estimate_log)
             if total_time_estimate_log > math.log(60 * 60):  # 1 hr
-                return -200  # timeout
+                return RES_ERR  # timeout
             else:
                 # it's realistic to do within 1 hr, so let it run
                 cnt = NO_EARLY_TIMEOUT

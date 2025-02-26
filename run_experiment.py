@@ -28,7 +28,7 @@ def timer_for_our_tool_internal_format(internal_format, qubits):
             internal_format, [0] * qubits, timeout=TIMEOUT_FOR_OUR_TOOL
         )
     )
-    if simulation_result == -200:
+    if simulation_result == simulator.RES_ERR:
         # NOTE TIMEOUT
         print("TIMEOUT")
         return "TO"
