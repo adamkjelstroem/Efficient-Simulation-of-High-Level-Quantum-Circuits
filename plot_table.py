@@ -115,9 +115,9 @@ def plot_full_comparator():
     headers = [
         "|x|",
         "n",
-        "High-lvl direct sim",
-        "C^k X decomposition",
-        "T decomposition",
+        "Direct",
+        "C^k X decomp.",
+        "T decomp.",
         "MProdS",
         "SVec",
         "DMatr",
@@ -126,7 +126,7 @@ def plot_full_comparator():
 
     results = sorted(results, key=lambda row: row[0])
 
-    table = tabulate(results, headers, tablefmt="plain")
+    table = tabulate(results, headers, tablefmt="latex")
 
     print()
     print(table)
