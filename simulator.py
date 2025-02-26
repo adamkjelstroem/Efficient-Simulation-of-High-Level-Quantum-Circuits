@@ -219,18 +219,19 @@ def C_phi_RzGate(bits: list, theta, phi_truth_table_string: str):
     magic_state = [(c1, m1)]
     phi_domain_size = len(bits) - 1  # input bits over phi
     for i, val in enumerate(phi_truth_table_string):
-        x_bin = bin(i)
-        # phi(x_bin)=val
+        if val == "1":
+            x_bin = bin(i)
+            # phi(x_bin)=val
 
-        x_bin = (
-            "0" * (phi_domain_size - len(x_bin)) + x_bin
-        )  # pad x_bin with zeros as necessary
+            x_bin = (
+                "0" * (phi_domain_size - len(x_bin)) + x_bin
+            )  # pad x_bin with zeros as necessary
 
-        m2 = _basis_state_encoding(
-            x_bin + "1"
-        )  # append with a "1" to handle target bit
-        c2 = (math.cos(theta) + 1j * math.sin(theta) - 1) / (2 * (len(bits) / 2.0))
-        magic_state.append((c2, m2))
+            m2 = _basis_state_encoding(
+                x_bin + "1"
+            )  # append with a "1" to handle target bit
+            c2 = (math.cos(theta) + 1j * math.sin(theta) - 1) / (2 * (len(bits) / 2.0))
+            magic_state.append((c2, m2))
         # NOTE we might not need the scaling factor as we use projective measurements?
 
     return DiagonalGate(bits, magic_state)
