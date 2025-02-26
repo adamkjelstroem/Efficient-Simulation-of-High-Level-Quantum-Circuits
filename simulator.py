@@ -185,10 +185,14 @@ def CkZGate(bits):
     return CkRzGate(bits, math.pi)
 
 
+def _uniform_superposition(bitcnt):
+    return [HGate(t) for t in range(bitcnt)]
+
+
 # C^k Rz(theta) gate
 # the last element in 'bits' is the target bit.
 def CkRzGate(bits: list, theta):
-    m1 = [HGate(t) for t in range(len(bits))]  # apply to 0,1,2,...
+    m1 = _uniform_superposition(len(bits))  # apply to 0,1,2,...
     c1 = 1
 
     m2 = [XGate(t) for t in range(len(bits))]  # apply to 0,1,2,...
