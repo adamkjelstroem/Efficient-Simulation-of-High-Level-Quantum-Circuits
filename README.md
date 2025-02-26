@@ -28,7 +28,7 @@ The implementation is an extension of an implementation of this simulator, due t
 The folder, 'experiment' contains the experiment in the paper.
 
 
-## Experimental setup
+## Experimental setup number 1
 
 For this experiment, we generate circuits to benchmark.
 These circuits are the output of the CVO-QRAM algorithm of [de Veras et al., 2022](http://dx.doi.org/10.1007/s11128-022-03549-y).
@@ -46,3 +46,12 @@ To perform benchmark generation, run ```python3 gen_CVO_QRAM_benchmarks.py```
 ### Plotting results
 
 ```python3 plot_table.py```
+
+## Experimental setup number 2
+
+For this experiment, we generate comparator circuits.
+
+TODO describe
+
+
+To perform benchmark generation, run ```python3 gen_comparator_benchmarks.py```
