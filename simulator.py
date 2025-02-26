@@ -189,13 +189,18 @@ def _uniform_superposition(bitcnt):
     return [HGate(t) for t in range(bitcnt)]
 
 
+# Returns the basis state \ket{bitstring}
+def _basis_state_encoding(bitstring):
+    return [XGate(t) for t in range(len(bitstring)) if bitstring[t] == "1"]
+
+
 # C^k Rz(theta) gate
 # the last element in 'bits' is the target bit.
 def CkRzGate(bits: list, theta):
-    m1 = _uniform_superposition(len(bits))  # apply to 0,1,2,...
+    m1 = _uniform_superposition(len(bits))
     c1 = 1
 
-    m2 = [XGate(t) for t in range(len(bits))]  # apply to 0,1,2,...
+    m2 = _basis_state_encoding("1" ** len(bits))
     c2 = (math.cos(theta) + 1j * math.sin(theta) - 1) / (2 ** (len(bits) / 2.0))
     # NOTE we might not need the scaling factor as we use projective measurements?
 
