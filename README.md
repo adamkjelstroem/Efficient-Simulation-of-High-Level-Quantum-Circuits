@@ -65,9 +65,6 @@ Given a Boolean function $\varphi: \{0,1\}^5 \xrightarrow{} \{0,1\}$ encoded as 
 
 Produce a magic state $\sum_{x} (-1)^{\varphi(x)} \ket{x}, then use it to simulate a $C_\varphi X$ gate.
 
-compare run-time to the alternative of compiling using [RevKit](https://github.com/msoeken/revkit), then running.
-ATTN: don't include compile-time in run-time.
-
 Relevant code is contained in ```bench_oracle.py```
 
 
