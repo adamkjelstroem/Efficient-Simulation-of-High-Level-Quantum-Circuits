@@ -2,12 +2,14 @@
 
 
 from qiskit import QuantumCircuit
+from run_experiment import run_raw_circuit_on_qiskit_method
 from simulator import C_phi_RzGate
 from simulator import HGate
 from simulator import simulate
 import math
 import time
 import os
+import json
 
 
 # generate circuits of the form H^{otimes 5} C_\varphi X H^{otimes 5}
@@ -88,16 +90,53 @@ def run_all_benchmarks():
         if not os.path.isfile(file_path):  # Only process files, skip directories
             continue
 
-        qiskit_circ = parse_dot_qs_file_to_qiskit(file_path)
-
-        # TODO perform simulation on different benchmarks as before
-        # TODO reuse code
-
         fn_truth_table_hex = filename.split("Function")[1].split("LowTCount")[0]
         fn_truth_table_int = int(fn_truth_table_hex, 16)
-        print(bin(fn_truth_table_int))
+        fn_truth_table_string = bin(fn_truth_table_int)[2:]
+        print(fn_truth_table_string)
 
-    pass
+        res = None
+        res_file_path = "results_oracle/" + str(fn_truth_table_hex) + ".json"
+        if not os.path.isfile(res_file_path):
+            res = {"truth_table_hex": fn_truth_table_hex}
+        else:
+            with open(res_file_path) as f:
+                res = json.load(f)
+
+        (our_time_s, _) = timer(
+            lambda: simulate(
+                gen_circuit_internal_format(5, fn_truth_table_string), "0" * 6
+            )
+        )
+        if "our_time_s" not in res:
+            res["our_time_s"] = our_time_s
+
+        qiskit_circ = parse_dot_qs_file_to_qiskit(file_path)
+
+        methods = [
+            "matrix_product_state",
+            "statevector",
+            "density_matrix",
+            "extended_stabilizer",
+            # "tensor_network", # TODO can only run if we enable GPU
+        ]
+
+        for method in methods:
+            method_key = "time_" + method + "_s"
+            if method_key in res:
+                continue
+
+            res[method_key] = run_raw_circuit_on_qiskit_method(qiskit_circ, method)
+
+        to_write = json.dumps(res, indent=4)
+        print("writing result:")
+        print(to_write)
+
+        try:
+            with open(res_file_path, "w") as file:
+                file.write(to_write)
+        except FileExistsError:
+            continue  # do nothing
 
 
 run_all_benchmarks()
