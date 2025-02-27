@@ -50,6 +50,48 @@ def transpile_using_aer_method(method, raw_circuit):
     return transpile(raw_circuit, aer_sim)
 
 
+def run_raw_circuit_on_qiskit_method(raw_circuit, qiskit_method):
+    print("transpiling for method:", qiskit_method)
+    aer_sim = AerSimulator(method=qiskit_method, max_memory_mb=MAX_MEMORY_MB)
+
+    # NOTE High enough that this should not be a problem
+    aer_sim.set_max_qubits(1002)  # 1000 matches the biggest benchmark we have
+    # NOTE setting it to 1002 avoids a silly mistake where we have an extra bit...
+    # TODO should really be fixed in a different way
+    # TODO the issue is that we need n=k+1 qubits because the C^k Rz gate operates over k+1 bits
+
+    try:
+        transpiled_for_aer = transpile(raw_circuit, aer_sim)
+    except Exception as e:
+        return str(e)
+
+    # NOTE we need this for the weak simulator to compute any entries
+    # except in the methods "unitary" and "superop" which do not support measurements
+    if not (qiskit_method in ["unitary", "superop"]):
+        transpiled_for_aer.measure_all()
+
+    print("running theirs", datetime.datetime.now())
+
+    def run_theirs():
+        aer_job = aer_sim.run(transpiled_for_aer, shots=1)
+        result = aer_job.result()
+        as_dict = result.to_dict()
+        if not as_dict["success"]:
+            # an error occurred
+            error_msg = as_dict["status"]
+            if "memory" in error_msg:
+                return "OOM"
+            return error_msg
+        return None
+
+    time_theirs_s, err = timer(run_theirs)
+    if err is not None:
+        return err
+    else:
+        print("time taken (s):", time_theirs_s)
+        return time_theirs_s
+
+
 def run_on_raw_circuit(get_raw_circuit, res):
     raw_circuit = None
 
@@ -92,46 +134,7 @@ def run_on_raw_circuit(get_raw_circuit, res):
         if raw_circuit is None:
             raw_circuit = get_raw_circuit()
 
-        print("transpiling for method:", method)
-        aer_sim = AerSimulator(method=method, max_memory_mb=MAX_MEMORY_MB)
-
-        # NOTE High enough that this should not be a problem
-        aer_sim.set_max_qubits(1002)  # 1000 matches the biggest benchmark we have
-        # NOTE setting it to 1002 avoids a silly mistake where we have an extra bit...
-        # TODO should really be fixed in a different way
-        # TODO the issue is that we need n=k+1 qubits because the C^k Rz gate operates over k+1 bits
-
-        try:
-            transpiled_for_aer = transpile(raw_circuit, aer_sim)
-        except Exception as e:
-            res[method_key] = str(e)
-            continue
-
-        # NOTE we need this for the weak simulator to compute any entries
-        # except in the methods "unitary" and "superop" which do not support measurements
-        if not (method in ["unitary", "superop"]):
-            transpiled_for_aer.measure_all()
-
-        print("running theirs", datetime.datetime.now())
-
-        def run_theirs():
-            aer_job = aer_sim.run(transpiled_for_aer, shots=1)
-            result = aer_job.result()
-            as_dict = result.to_dict()
-            if not as_dict["success"]:
-                # an error occurred
-                error_msg = as_dict["status"]
-                if "memory" in error_msg:
-                    return "OOM"
-                return error_msg
-            return None
-
-        time_theirs_s, err = timer(run_theirs)
-        if err is not None:
-            res[method_key] = err
-        else:
-            print("time taken (s):", time_theirs_s)
-            res[method_key] = time_theirs_s
+        res[method_key] = run_raw_circuit_on_qiskit_method(raw_circuit, method)
     return res
 
 
