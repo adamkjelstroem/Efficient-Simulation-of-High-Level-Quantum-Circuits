@@ -133,6 +133,38 @@ def plot_full_comparator():
     print()
 
 
+def plot_full_oracle():
+    results = get_results(
+        "results_oracle",
+        ["truth_table_hex"],
+        [
+            "our_time_s",
+            "time_matrix_product_state_s",
+            "time_statevector_s",
+            "time_density_matrix_s",
+            "time_extended_stabilizer_s",
+        ],
+    )
+
+    headers = [
+        "Truth table hex",
+        "Direct",
+        "MProdS",
+        "SVec",
+        "DMatr",
+        "ExtStab",
+    ]
+
+    results = sorted(results, key=lambda row: row[0])
+
+    table = tabulate(results, headers, tablefmt="latex")
+
+    print()
+    print(table)
+    print()
+
+
 if __name__ == "__main__":
     # plot_full_CVO_QRAM()
-    plot_full_comparator()
+    # plot_full_comparator()
+    plot_full_oracle()
