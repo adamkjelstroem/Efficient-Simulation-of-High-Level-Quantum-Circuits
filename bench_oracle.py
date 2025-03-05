@@ -140,18 +140,3 @@ def run_all_benchmarks():
 
 
 run_all_benchmarks()
-
-if False:
-    # truth tables:
-    all_0 = "00000000000000000000000000000000"  # f(x)=false
-    some_pattern = "00001000001111001110011000010010"
-
-    circuit = gen_circuit_internal_format(5, some_pattern)
-
-    (t, _) = timer(lambda: simulate(circuit, "0" * 6))
-
-    print(t, "s")
-
-    # TODO get circuits from
-    # https://github.com/gmeuli/stg-benchmark
-    # TODO remember to cite their paper as src
