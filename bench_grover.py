@@ -1,0 +1,123 @@
+from qiskit import QuantumCircuit
+from qiskit.circuit.library import MCXGate
+
+
+from run_experiment import run_raw_circuit_on_qiskit_method
+from simulator import C_phi_XGate, CkXGate, C_phi_XGateSingleTrueEntry
+from simulator import HGate, XGate
+from simulator import simulate
+import math
+import time
+import os
+import json
+
+
+def gen_grover_circuit_internal_format(fn_bitcnt: int, true_entry: str, repetitions):
+    n = fn_bitcnt + 1  # 1 target bit
+    circuit = []
+
+    # set target bit to ket{-}
+    circuit = circuit + [XGate(n - 1), HGate(n - 1)]
+
+    # initial round of H gates
+    circuit = circuit + [HGate(i) for i in range(fn_bitcnt)]
+
+    for _ in range(repetitions):
+        circuit = circuit + C_phi_XGateSingleTrueEntry(
+            [i for i in range(n)], true_entry
+        )
+
+        circuit = circuit + [HGate(i) for i in range(fn_bitcnt)]
+
+        circuit = circuit + CkXGate([i for i in range(n)])
+
+        circuit = circuit + [HGate(i) for i in range(fn_bitcnt)]
+
+    return circuit
+
+
+def gen_grover_as_qiskit(fn_bitcnt: int, repetitions):
+    n = fn_bitcnt + 1
+    qs = QuantumCircuit(fn_bitcnt + 1)
+    qs.x(n - 1)
+    qs.h(n - 1)
+    for i in range(fn_bitcnt):
+        qs.h(i)
+
+    for _ in range(repetitions):
+        qs.append(MCXGate(fn_bitcnt, ctrl_state=0), [i for i in range(fn_bitcnt + 1)])
+
+        for i in range(fn_bitcnt):
+            qs.h(i)
+
+        qs.append(MCXGate(fn_bitcnt), [i for i in range(fn_bitcnt + 1)])
+
+        for i in range(fn_bitcnt):
+            qs.h(i)
+
+    return qs
+
+
+def timer(func):
+    t1 = time.time()
+    res = func()
+    t2 = time.time()
+    return t2 - t1, res
+
+
+def run_all_benchmarks():
+
+    for benchmark_size in [5, 10, 15, 20, 25, 30, 40, 45, 50, 75, 100, 200, 500, 1000]:
+        print("BENCHMARK SIZE: ", benchmark_size)
+        repetitions = 5
+
+        res = None
+        res_file_path = "results_grover/" + str(benchmark_size) + ".json"
+        if not os.path.isfile(res_file_path):
+            res = {"size": benchmark_size}
+        else:
+            with open(res_file_path) as f:
+                res = json.load(f)
+
+        (our_time_s, _) = timer(
+            lambda: simulate(
+                gen_grover_circuit_internal_format(
+                    benchmark_size - 1,
+                    "1" * benchmark_size,
+                    repetitions,
+                ),
+                "0" * benchmark_size,
+            )
+        )
+        if "our_time_s" not in res:
+            res["our_time_s"] = our_time_s
+
+        qiskit_circ = gen_grover_as_qiskit(benchmark_size - 1, repetitions)
+
+        methods = [
+            "matrix_product_state",
+            "statevector",
+            "density_matrix",
+            "extended_stabilizer",
+            # "tensor_network", # TODO can only run if we enable GPU
+        ]
+
+        for method in methods:
+            method_key = "time_" + method + "_s"
+            if method_key in res:
+                continue
+
+            res[method_key] = run_raw_circuit_on_qiskit_method(qiskit_circ, method)
+
+        to_write = json.dumps(res, indent=4)
+        print("writing result:")
+        print(to_write)
+
+        try:
+            with open(res_file_path, "w") as file:
+                file.write(to_write)
+        except FileExistsError:
+            continue  # do nothing
+
+
+run_all_benchmarks()
