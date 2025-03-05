@@ -164,7 +164,39 @@ def plot_full_oracle():
     print()
 
 
+def plot_full_grover():
+    results = get_results(
+        "results_grover",
+        ["size"],
+        [
+            "our_time_s",
+            "time_matrix_product_state_s",
+            "time_statevector_s",
+            "time_density_matrix_s",
+            "time_extended_stabilizer_s",
+        ],
+    )
+
+    headers = [
+        "Size",
+        "Direct",
+        "MProdS",
+        "SVec",
+        "DMatr",
+        "ExtStab",
+    ]
+
+    results = sorted(results, key=lambda row: row[0])
+
+    table = tabulate(results, headers, tablefmt="latex")
+
+    print()
+    print(table)
+    print()
+
+
 if __name__ == "__main__":
     # plot_full_CVO_QRAM()
     # plot_full_comparator()
-    plot_full_oracle()
+    # plot_full_oracle()
+    plot_full_grover()
