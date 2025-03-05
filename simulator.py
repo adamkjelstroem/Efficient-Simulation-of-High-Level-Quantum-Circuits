@@ -211,6 +211,10 @@ def CkRzGate(bits: list, theta):
     return DiagonalGate(bits, [(c1, m1), (c2, m2)])
 
 
+def CkXGate(bits: list):
+    return to_X_gate(CkRzGate(bits, math.pi), bits[-1])
+
+
 # C varphi Rz(theta) gate
 def C_phi_RzGate(bits: list, theta, phi_truth_table_string: str):
     m1 = _uniform_superposition(len(bits))
@@ -237,6 +241,33 @@ def C_phi_RzGate(bits: list, theta, phi_truth_table_string: str):
         # NOTE we might not need the scaling factor as we use projective measurements?
 
     return DiagonalGate(bits, magic_state)
+
+
+def C_phi_XGateSingleTrueEntry(bits: list, placement_of_one: str):
+    c2 = (-1) / (2 * (len(bits) / 2.0))
+
+    return to_X_gate(
+        DiagonalGate(
+            bits,
+            [
+                (1, _uniform_superposition(len(bits))),
+                (c2, _basis_state_encoding(placement_of_one + "1")),
+            ],
+        ),
+        bits[-1],
+    )
+
+
+def to_X_gate(Z_gate, target_bit):
+    return [
+        HGate(target_bit),
+        Z_gate,
+        HGate(target_bit),
+    ]
+
+
+def C_phi_XGate(bits: list, phi_truth_table_string: str):
+    return to_X_gate(C_phi_RzGate(bits, math.pi, phi_truth_table_string), bits[-1])
 
 
 def forced_measurement(target, value):
