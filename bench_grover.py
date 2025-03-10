@@ -3,7 +3,7 @@ from qiskit.circuit.library import MCXGate
 
 
 from run_experiment import run_raw_circuit_on_qiskit_method
-from simulator import C_phi_XGate, CkXGate, C_phi_XGateSingleTrueEntry
+from simulator import C_phi_XGate, CkXGate, C_phi_XGateSingleTrueEntry, C_phi_XGateCNF
 from simulator import HGate, XGate
 from simulator import simulate
 import math
@@ -51,6 +51,75 @@ def gen_grover_as_qiskit(fn_bitcnt: int, repetitions):
             qs.h(i)
 
         qs.append(MCXGate(fn_bitcnt), [i for i in range(fn_bitcnt + 1)])
+
+        for i in range(fn_bitcnt):
+            qs.h(i)
+
+    return qs
+
+
+CNF_instance = ["0100001001", "0110110101", "000101010"]
+
+
+def gen_grover_CNF_circuit_internal_format(repetitions, CNF_instance: list[str]):
+
+    n = sum([len(x) for x in CNF_instance]) + 1
+    fn_bitcnt = n - 1
+    circuit = []
+
+    circuit = circuit + [XGate(n - 1), HGate(n - 1)]
+
+    # initial round of H gates
+    circuit = circuit + [HGate(i) for i in range(fn_bitcnt)]
+
+    for _ in range(repetitions):
+        circuit = circuit + C_phi_XGateCNF([i for i in range(n)], CNF_instance)
+
+        circuit = circuit + [HGate(i) for i in range(fn_bitcnt)]
+
+        circuit = circuit + CkXGate([i for i in range(n)])
+
+        circuit = circuit + [HGate(i) for i in range(fn_bitcnt)]
+
+    return circuit
+
+
+def gen_grover_CNF_circuit_qiskit(repetitions, CNF_instance: list[str]):
+    ancillas = len(CNF_instance) + 1
+    fn_bitcnt = sum([len(x) for x in CNF_instance])
+    n = fn_bitcnt + ancillas
+
+    ancilla_idx = fn_bitcnt
+
+    target = n - 1  # the target qubit
+
+    qs = QuantumCircuit(n)
+    qs.x(target)  # initialize target using |0> -X-> -H-> |->
+    qs.h(target)
+    for i in range(fn_bitcnt):
+        qs.h(i)
+
+    for _ in range(repetitions):
+        offset = 0
+        for i, el in enumerate(CNF_instance):
+            qs.mcx([offset + j for j in range(len(el))], ancilla_idx + i)
+            qs.x(ancilla_idx + i)
+            offset += len(el)
+
+        # then use C^k X to combine them
+        qs.mcx([ancilla_idx + j for j in range(len(CNF_instance))], target)
+
+        # then uncompute
+        offset = 0
+        for i, el in enumerate(CNF_instance):
+            qs.x(ancilla_idx + i)
+            qs.mcx([offset + j for j in range(len(el))], ancilla_idx + i)
+            offset += len(el)
+
+        for i in range(fn_bitcnt):
+            qs.h(i)
+
+        qs.mcx([i for i in range(fn_bitcnt)], target)
 
         for i in range(fn_bitcnt):
             qs.h(i)
