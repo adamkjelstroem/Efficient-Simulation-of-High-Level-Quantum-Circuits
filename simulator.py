@@ -243,6 +243,37 @@ def C_phi_RzGate(bits: list, theta, phi_truth_table_string: str):
     return DiagonalGate(bits, magic_state)
 
 
+def C_phi_XGateCNF(bits, CNF_pattern: list[str]):
+    c2 = (-1) / (2 * (len(bits) / 2.0))
+
+    magic_state = [(1, _uniform_superposition(len(bits)))]
+
+    # build magic state
+    for combo in itertools.product([True, False], repeat=len(CNF_pattern)):
+        entry_in_magic_state = []
+        offset = 0
+        for i, is_included in enumerate(combo):
+            if is_included:
+                for j in range(len(CNF_pattern[i])):
+                    if CNF_pattern[i][j] != "1":
+                        entry_in_magic_state.append(XGate(offset + j))
+            else:
+                for j in range(len(CNF_pattern[i])):
+                    entry_in_magic_state.append(HGate(offset + j))
+
+            offset += len(CNF_pattern[i])
+
+        magic_state.append((c2, entry_in_magic_state))
+
+    return [
+        to_X_gate(
+            DiagonalGate(bits, magic_state),
+            bits[-1],
+        ),
+        XGate(bits[-1]),
+    ]
+
+
 def C_phi_XGateSingleTrueEntry(bits: list, placement_of_one: str):
     c2 = (-1) / (2 * (len(bits) / 2.0))
 
