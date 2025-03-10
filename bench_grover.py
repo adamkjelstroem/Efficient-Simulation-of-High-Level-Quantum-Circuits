@@ -207,4 +207,78 @@ def run_all_benchmarks_basic():
             continue  # do nothing
 
 
-run_all_benchmarks()
+# Run all CNF-type benchmarks
+def run_all_benchmarks_CNF():
+    for benchmark_size in BENCH_SIZES:
+        print("BENCHMARK SIZE: ", benchmark_size)
+
+        # generate CNF instance:
+
+        # the pattern is "01010101..."
+        def pattern(len):
+            return ("01" * len)[:len]
+
+        def cnf_ins(benchmark_size):
+            p1 = pattern(benchmark_size // 3)
+            p2 = pattern(benchmark_size // 3)
+            p3 = pattern(benchmark_size - len(p1) - len(p2))
+            return [p1, p2, p3]
+
+        repetitions = 5
+        cnf_instance = cnf_ins(benchmark_size)
+
+        # generate results
+
+        res = None
+        res_file_path = "results_grover_cnf/" + str(benchmark_size) + ".json"
+        if not os.path.isfile(res_file_path):
+            res = {"size": benchmark_size}
+        else:
+            with open(res_file_path) as f:
+                res = json.load(f)
+
+        instance_internal_format = gen_grover_CNF_circuit_internal_format(
+            repetitions, cnf_instance
+        )
+
+        print(instance_internal_format)
+
+        (our_time_s, _) = timer(
+            lambda: simulate(
+                instance_internal_format,
+                "0" * benchmark_size,
+            )
+        )
+        if "our_time_s" not in res:
+            res["our_time_s"] = our_time_s
+
+        qiskit_circ = gen_grover_CNF_circuit_as_qiskit(repetitions, cnf_instance)
+
+        methods = [
+            "matrix_product_state",
+            "statevector",
+            "density_matrix",
+            "extended_stabilizer",
+            # "tensor_network", # TODO can only run if we enable GPU
+        ]
+
+        for method in methods:
+            method_key = "time_" + method + "_s"
+            if method_key in res:
+                continue
+
+            res[method_key] = run_raw_circuit_on_qiskit_method(qiskit_circ, method)
+
+        to_write = json.dumps(res, indent=4)
+        print("writing result:")
+        print(to_write)
+
+        try:
+            with open(res_file_path, "w") as file:
+                file.write(to_write)
+        except FileExistsError:
+            continue  # do nothing
+
+
+# run_all_benchmarks_basic()
+run_all_benchmarks_CNF()
