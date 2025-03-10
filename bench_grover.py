@@ -220,7 +220,7 @@ def run_all_benchmarks_CNF():
         p3 = pattern(benchmark_size - len(p1) - len(p2))
         return [p1, p2, p3]
 
-    repetitions = 5
+    repetitions = 3
 
     for benchmark_size in BENCH_SIZES:
         print("BENCHMARK SIZE: ", benchmark_size)
@@ -233,7 +233,7 @@ def run_all_benchmarks_CNF():
         res = None
         res_file_path = "results_grover_cnf/" + str(benchmark_size) + ".json"
         if not os.path.isfile(res_file_path):
-            res = {"size": benchmark_size}
+            res = {"size": benchmark_size, "repetitions": repetitions}
         else:
             with open(res_file_path) as f:
                 res = json.load(f)
