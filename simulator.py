@@ -475,6 +475,13 @@ def simulate(circuit: list, coefficient_of_interest: list | str, timeout=-1) -> 
     EARLY_TIMEOUT = 0
     cnt = NO_EARLY_TIMEOUT
 
+    # perform a run-time estimate after this many seconds
+    PERFORM_RUNTIME_ESTIMATE_AFTER = 30
+
+    print("early timeout:", cnt == EARLY_TIMEOUT)
+    if cnt == EARLY_TIMEOUT:
+        print("early timeout after (s):", PERFORM_RUNTIME_ESTIMATE_AFTER)
+
     print("product size: ", product_size)
     if (
         product_size > 10**10
@@ -487,7 +494,9 @@ def simulate(circuit: list, coefficient_of_interest: list | str, timeout=-1) -> 
         if timeout != NO_EARLY_TIMEOUT and (time.time() - start_time > timeout):
             return RES_ERR
 
-        if cnt != NO_EARLY_TIMEOUT and (time.time() - start_time > 5 * 60):  # 5 mins
+        if cnt != NO_EARLY_TIMEOUT and (
+            time.time() - start_time > PERFORM_RUNTIME_ESTIMATE_AFTER
+        ):  # 30 secs
             dt = time.time() - start_time
             total_time_estimate_log = (
                 math.log(product_size) + math.log(dt) - math.log(cnt)
@@ -495,7 +504,9 @@ def simulate(circuit: list, coefficient_of_interest: list | str, timeout=-1) -> 
             print("dt: ", dt)
             print("product_size: ", product_size)
             print("cnt: ", cnt)
-            print("total time est log: ", total_time_estimate_log)
+            print("total time est: e^", total_time_estimate_log)
+            print("total time est (s):", math.exp(total_time_estimate_log))
+
             if total_time_estimate_log > math.log(60 * 60):  # 1 hr
                 return RES_ERR  # timeout
             else:
