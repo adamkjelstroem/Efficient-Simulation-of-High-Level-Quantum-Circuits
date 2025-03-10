@@ -209,22 +209,23 @@ def run_all_benchmarks_basic():
 
 # Run all CNF-type benchmarks
 def run_all_benchmarks_CNF():
+
+    # the pattern is "01010101..."
+    def pattern(len):
+        return ("01" * len)[:len]
+
+    def cnf_ins(benchmark_size):
+        p1 = pattern(benchmark_size // 3)
+        p2 = pattern(benchmark_size // 3)
+        p3 = pattern(benchmark_size - len(p1) - len(p2))
+        return [p1, p2, p3]
+
+    repetitions = 5
+
     for benchmark_size in BENCH_SIZES:
         print("BENCHMARK SIZE: ", benchmark_size)
 
         # generate CNF instance:
-
-        # the pattern is "01010101..."
-        def pattern(len):
-            return ("01" * len)[:len]
-
-        def cnf_ins(benchmark_size):
-            p1 = pattern(benchmark_size // 3)
-            p2 = pattern(benchmark_size // 3)
-            p3 = pattern(benchmark_size - len(p1) - len(p2))
-            return [p1, p2, p3]
-
-        repetitions = 5
         cnf_instance = cnf_ins(benchmark_size)
 
         # generate results
@@ -241,7 +242,7 @@ def run_all_benchmarks_CNF():
             repetitions, cnf_instance
         )
 
-        print(instance_internal_format)
+        print("internal format gate count:", len(instance_internal_format))
 
         (our_time_s, _) = timer(
             lambda: simulate(
