@@ -246,14 +246,13 @@ def C_phi_RzGate(bits: list, theta, phi_truth_table_string: str):
 def C_phi_XGateSingleTrueEntry(bits: list, placement_of_one: str):
     c2 = (-1) / (2 * (len(bits) / 2.0))
 
+    magic_state = [
+        (1, _uniform_superposition(len(bits))),
+        (c2, _basis_state_encoding(placement_of_one + "1")),
+    ]
+
     return to_X_gate(
-        DiagonalGate(
-            bits,
-            [
-                (1, _uniform_superposition(len(bits))),
-                (c2, _basis_state_encoding(placement_of_one + "1")),
-            ],
-        ),
+        DiagonalGate(bits, magic_state),
         bits[-1],
     )
 
