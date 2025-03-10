@@ -104,11 +104,11 @@ def gen_grover_CNF_circuit_as_qiskit(repetitions, CNF_instance: list[str]):
         for i, el in enumerate(CNF_instance):
             for j, e in enumerate(el):
                 if e == "0":
-                    qs.x(j)
+                    qs.x(offset + j)
             qs.mcx([offset + j for j in range(len(el))], ancilla_idx + i)
             for j, e in enumerate(el):
                 if e == "0":
-                    qs.x(j)
+                    qs.x(offset + j)
 
             qs.x(ancilla_idx + i)
 
@@ -124,11 +124,11 @@ def gen_grover_CNF_circuit_as_qiskit(repetitions, CNF_instance: list[str]):
 
             for j, e in enumerate(el):
                 if e == "0":
-                    qs.x(j)
+                    qs.x(offset + j)
             qs.mcx([offset + j for j in range(len(el))], ancilla_idx + i)
             for j, e in enumerate(el):
                 if e == "0":
-                    qs.x(j)
+                    qs.x(offset + j)
 
             offset += len(el)
 
