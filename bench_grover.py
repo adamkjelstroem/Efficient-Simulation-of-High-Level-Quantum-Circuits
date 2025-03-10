@@ -84,7 +84,7 @@ def gen_grover_CNF_circuit_internal_format(repetitions, CNF_instance: list[str])
     return circuit
 
 
-def gen_grover_CNF_circuit_qiskit(repetitions, CNF_instance: list[str]):
+def gen_grover_CNF_circuit_as_qiskit(repetitions, CNF_instance: list[str]):
     ancillas = len(CNF_instance) + 1
     fn_bitcnt = sum([len(x) for x in CNF_instance])
     n = fn_bitcnt + ancillas
@@ -137,7 +137,7 @@ def timer(func):
 BENCH_SIZES = [5, 10, 15, 20, 25, 30, 40, 45, 50, 75, 100, 200, 500, 1000]
 
 
-def run_all_benchmarks():
+def run_all_benchmarks_basic():
     for benchmark_size in BENCH_SIZES:
         print("BENCHMARK SIZE: ", benchmark_size)
         repetitions = 5
