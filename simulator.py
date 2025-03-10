@@ -265,11 +265,10 @@ def C_phi_XGateCNF(bits, CNF_pattern: list[str]):
 
         magic_state.append((c2, entry_in_magic_state))
 
-    return [
-        to_X_gate(
-            DiagonalGate(bits, magic_state),
-            bits[-1],
-        ),
+    return to_X_gate(
+        DiagonalGate(bits, magic_state),
+        bits[-1],
+    ) + [
         XGate(bits[-1]),
     ]
 
