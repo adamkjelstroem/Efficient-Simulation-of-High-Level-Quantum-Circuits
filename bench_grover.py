@@ -65,9 +65,11 @@ def timer(func):
     return t2 - t1, res
 
 
-def run_all_benchmarks():
+BENCH_SIZES = [5, 10, 15, 20, 25, 30, 40, 45, 50, 75, 100, 200, 500, 1000]
 
-    for benchmark_size in [5, 10, 15, 20, 25, 30, 40, 45, 50, 75, 100, 200, 500, 1000]:
+
+def run_all_benchmarks():
+    for benchmark_size in BENCH_SIZES:
         print("BENCHMARK SIZE: ", benchmark_size)
         repetitions = 5
 
