@@ -238,19 +238,19 @@ def run_all_benchmarks_CNF():
             with open(res_file_path) as f:
                 res = json.load(f)
 
-        instance_internal_format = gen_grover_CNF_circuit_internal_format(
-            repetitions, cnf_instance
-        )
-
-        print("internal format gate count:", len(instance_internal_format))
-
-        (our_time_s, _) = timer(
-            lambda: simulate(
-                instance_internal_format,
-                "0" * benchmark_size,
-            )
-        )
         if "our_time_s" not in res:
+            instance_internal_format = gen_grover_CNF_circuit_internal_format(
+                repetitions, cnf_instance
+            )
+
+            print("internal format gate count:", len(instance_internal_format))
+
+            (our_time_s, _) = timer(
+                lambda: simulate(
+                    instance_internal_format,
+                    "0" * benchmark_size,
+                )
+            )
             res["our_time_s"] = our_time_s
 
         qiskit_circ = gen_grover_CNF_circuit_as_qiskit(repetitions, cnf_instance)
