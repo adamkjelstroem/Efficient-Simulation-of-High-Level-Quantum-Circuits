@@ -22,7 +22,7 @@ def timer(func):
     return t2 - t1, res
 
 
-def timer_for_our_tool_internal_format(internal_format, qubits):
+def timer_for_our_tool_internal_format(internal_format: list, qubits: int):
     our_tool_s, simulation_result = timer(
         lambda: simulator.simulate(
             internal_format, [0] * qubits, timeout=TIMEOUT_FOR_OUR_TOOL
@@ -37,12 +37,12 @@ def timer_for_our_tool_internal_format(internal_format, qubits):
         return our_tool_s
 
 
-def timer_for_our_tool(circuit):
+def timer_for_our_tool(circuit: QuantumCircuit):
     internal_format, n = simulator.from_qiskit(circuit)
     return timer_for_our_tool_internal_format(internal_format, n)
 
 
-def transpile_using_aer_method(method, raw_circuit):
+def transpile_using_aer_method(method: str, raw_circuit: QuantumCircuit):
     aer_sim = AerSimulator(method=method, max_memory_mb=MAX_MEMORY_MB)
 
     aer_sim.set_max_qubits(MAX_QUBITS)
@@ -50,7 +50,7 @@ def transpile_using_aer_method(method, raw_circuit):
     return transpile(raw_circuit, aer_sim)
 
 
-def run_raw_circuit_on_qiskit_method(raw_circuit, qiskit_method):
+def run_raw_circuit_on_qiskit_method(raw_circuit: QuantumCircuit, qiskit_method: str):
     print("transpiling for method:", qiskit_method)
     aer_sim = AerSimulator(method=qiskit_method, max_memory_mb=MAX_MEMORY_MB)
 
@@ -92,7 +92,7 @@ def run_raw_circuit_on_qiskit_method(raw_circuit, qiskit_method):
         return time_theirs_s
 
 
-def run_on_raw_circuit(get_raw_circuit, res):
+def run_on_raw_circuit(get_raw_circuit, res: dict) -> dict:
     raw_circuit = None
 
     # run our tool directly
