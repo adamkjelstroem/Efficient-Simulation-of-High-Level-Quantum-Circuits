@@ -162,7 +162,7 @@ def run_qiskit_methods_and_store_in_res(
 
 
 # run all benchmarks in 'folder_path'
-def benchmarks(folder_path):
+def run_benchmarks_qasm_format(folder_path):
     for filename in os.listdir(folder_path):
         file_path = os.path.join(folder_path, filename)
         if not os.path.isfile(file_path):  # Only process files, skip directories
@@ -234,5 +234,5 @@ def benchmarks_comparator():
 
 
 if __name__ == "__main__":
-    # benchmarks("benchmarks")
+    # run_benchmarks_qasm_format("benchmarks_CVO_QRAM")
     benchmarks_comparator()

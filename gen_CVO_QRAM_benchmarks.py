@@ -85,7 +85,7 @@ def generate_CVO_QRAM_benchmarks():
         for entries in [1, 2, 3, 4]:
             circuit = cvoqram(generate_dictionary(qubits, entries))
 
-            filename = f"benchmarks/bits-{qubits}_targetbits-{qubits}_rotatedentries-{entries}.qasm"
+            filename = f"benchmarks_CVO_QRAM/bits-{qubits}_targetbits-{qubits}_rotatedentries-{entries}.qasm"
             if os.path.exists(filename):
                 print(
                     f"skipping benchmark: {filename} because it has already been generated"
