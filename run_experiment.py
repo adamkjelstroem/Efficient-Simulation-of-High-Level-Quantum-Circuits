@@ -5,7 +5,7 @@ import time
 import json
 from qiskit_aer import AerSimulator
 import datetime
-from comparator_benchmarks import gen_circuit as generate_comparator_circuit
+from gen_comparator_benchmarks import gen_circuit as generate_comparator_circuit
 
 MAX_MEMORY_MB = 10000  # 10 GB
 # NOTE we have 16 GB on this computer, so this is ok
@@ -214,7 +214,7 @@ def benchmarks_comparator():
         key_high_level = "high_level_s"
 
         if key_high_level not in res:
-            from comparator_benchmarks import comparator_circuit_high_level
+            from gen_comparator_benchmarks import comparator_circuit_high_level
 
             timing_result = timer_for_our_tool_internal_format(
                 comparator_circuit_high_level(
