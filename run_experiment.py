@@ -14,6 +14,15 @@ MAX_QUBITS = 1001  # matches biggest benchmark we have, plus a small 'off-by-one
 TIMEOUT_FOR_OUR_TOOL = 60 * 60  # NOTE 1 hr
 
 
+QISKIT_METHODS_FOR_COMPARISON = [
+    "matrix_product_state",
+    "statevector",
+    "density_matrix",
+    "extended_stabilizer",
+    # "tensor_network", # TODO can only run if we enable GPU
+]
+
+
 # returns time in seconds
 def timer(func):
     t1 = time.time()
@@ -118,13 +127,7 @@ def run_on_raw_circuit(get_raw_circuit, res: dict) -> dict:
             res["time_our_tool_transpiled_s"] = timer_for_our_tool(transpiled)
 
     # Compare against alternative methods:
-    methods = [
-        "matrix_product_state",
-        "statevector",
-        "density_matrix",
-        "extended_stabilizer",
-        # "tensor_network", # TODO can only run if we enable GPU
-    ]
+    methods = QISKIT_METHODS_FOR_COMPARISON
 
     for method in methods:
         method_key = "time_" + method + "_s"
