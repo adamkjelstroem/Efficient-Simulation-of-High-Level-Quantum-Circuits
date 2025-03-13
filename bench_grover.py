@@ -2,7 +2,7 @@ from qiskit import QuantumCircuit
 from qiskit.circuit.library import MCXGate
 
 
-from run_experiment import run_qiskit_methods_and_store_in_res
+from run_experiment import run_qiskit_methods_and_store_in_res, load_res
 from simulator import C_phi_XGate, CkXGate, C_phi_XGateSingleTrueEntry, C_phi_XGateCNF
 from simulator import HGate, XGate
 from simulator import simulate
@@ -155,13 +155,8 @@ def run_all_benchmarks_basic():
         print("BENCHMARK SIZE: ", benchmark_size)
         repetitions = 5
 
-        res = None
         res_file_path = "results_grover/" + str(benchmark_size) + ".json"
-        if not os.path.isfile(res_file_path):
-            res = {"size": benchmark_size}
-        else:
-            with open(res_file_path) as f:
-                res = json.load(f)
+        res = load_res(res_file_path, {"size": benchmark_size})
 
         (our_time_s, _) = timer(
             lambda: simulate(
@@ -214,13 +209,11 @@ def run_all_benchmarks_CNF():
 
         # generate results
 
-        res = None
         res_file_path = "results_grover_cnf/" + str(benchmark_size) + ".json"
-        if not os.path.isfile(res_file_path):
-            res = {"size": benchmark_size, "repetitions": repetitions}
-        else:
-            with open(res_file_path) as f:
-                res = json.load(f)
+
+        res = load_res(
+            res_file_path, {"size": benchmark_size, "repetitions": repetitions}
+        )
 
         if "our_time_s" not in res:
             instance_internal_format = gen_grover_CNF_circuit_internal_format(

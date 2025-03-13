@@ -31,6 +31,14 @@ def timer(func):
     return t2 - t1, res
 
 
+def load_res(res_path: str, default: dict) -> dict:
+    if os.path.exists(res_path):
+        with open(res_path) as f:
+            return json.load(f)
+    return default
+
+
+# TODO actually use this everywhere
 def timer_for_our_tool_internal_format(internal_format: list, qubits: int):
     our_tool_s, simulation_result = timer(
         lambda: simulator.simulate(
@@ -162,18 +170,15 @@ def benchmarks(folder_path):
         # if qubits > 202:
         #    continue  # skip these for now
 
-        if os.path.exists(result_file_path):
-            with open(result_file_path) as f:
-                res = json.load(f)
-            # print(f"skipping benchmark: {filename} because it has already been run")
-            # continue
-        else:
-            res = {
+        res = load_res(
+            result_file_path,
+            {
                 "name": filename,
                 "qubits": qubits,
                 "control_bits_without_target_bit": control_bits_without_target_bit,
                 "ckrz_gates": rotated_entries * 3,
-            }
+            },
+        )
 
         print("results so far:")
         print(json.dumps(res, indent=4))
@@ -198,13 +203,7 @@ def benchmarks_comparator():
         filename = f"size-{size}.json"
         result_file_path = os.path.join(results_folder, filename)
 
-        if os.path.exists(result_file_path):
-            with open(result_file_path) as f:
-                res = json.load(f)
-            # print(f"skipping benchmark: {filename} because it has already been run")
-            # continue
-        else:
-            res = {"size": size, "qubits": size * 3 + 1}
+        res = load_res(result_file_path, {"size": size, "qubits": size * 3 + 1})
 
         print("result so far:")
         print(json.dumps(res, indent=4))

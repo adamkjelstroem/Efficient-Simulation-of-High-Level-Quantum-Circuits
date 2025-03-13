@@ -2,7 +2,7 @@
 
 
 from qiskit import QuantumCircuit
-from run_experiment import run_qiskit_methods_and_store_in_res
+from run_experiment import run_qiskit_methods_and_store_in_res, load_res
 from simulator import C_phi_RzGate
 from simulator import HGate
 from simulator import simulate
@@ -152,6 +152,19 @@ def run_combined_benchmarks():
 
         composed_circuit = compose_several_qiskit_circuits(selected_circuits)
 
+        result_path = (
+            "results_oracle_combined/" + str(number_of_benchmarks_to_combine) + ".json"
+        )
+        res = load_res(
+            result_path,
+            {
+                "selected_benchmarks": [
+                    c.split("/")[-1].split(".")[0] for c in selected_file_paths
+                ],
+                "qubits": composed_circuit.num_qubits,
+            },
+        )
+
         # TODO timing logic, as usual
         # TODO time to avoid all this copy-paste redundancy!
         # TODO also need to run experiment for our code
@@ -165,16 +178,15 @@ def run_all_benchmarks():
         fn_truth_table_string = bin(fn_truth_table_int)[2:]
         print(fn_truth_table_string)
 
-        res = None
         res_file_path = "results_oracle/" + str(fn_truth_table_hex) + ".json"
-        if not os.path.isfile(res_file_path):
-            res = {
+
+        res = load_res(
+            res_file_path,
+            {
                 "truth_table_hex": fn_truth_table_hex,
                 "truth_table_bin": fn_truth_table_string,
-            }
-        else:
-            with open(res_file_path) as f:
-                res = json.load(f)
+            },
+        )
 
         (our_time_s, _) = timer(
             lambda: simulate(
