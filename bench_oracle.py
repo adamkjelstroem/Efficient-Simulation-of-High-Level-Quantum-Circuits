@@ -10,6 +10,7 @@ import math
 import time
 import os
 import json
+import random
 
 
 # generate circuits of the form H^{otimes 5} C_\varphi X H^{otimes 5}
@@ -133,6 +134,29 @@ def list_all_benchmark_file_paths() -> list[str]:
     return sorted(res)
 
 
+def run_combined_benchmarks():
+    all_benchmark_file_paths = list_all_benchmark_file_paths()
+
+    for number_of_benchmarks_to_combine in [1, 2, 3, 4, 5, 6]:
+        random.seed(
+            number_of_benchmarks_to_combine
+        )  # fixed seed as a function of number_of_benchmarks_to_combine
+
+        selected_file_paths = random.sample(
+            all_benchmark_file_paths, number_of_benchmarks_to_combine
+        )
+
+        selected_circuits = [
+            parse_dot_qs_file_to_qiskit(file_path) for file_path in selected_file_paths
+        ]
+
+        composed_circuit = compose_several_qiskit_circuits(selected_circuits)
+
+        # TODO timing logic, as usual
+        # TODO time to avoid all this copy-paste redundancy!
+        # TODO also need to run experiment for our code
+
+
 def run_all_benchmarks():
     for file_path in list_all_benchmark_file_paths():
         filename = file_path.split("/")[-1]
@@ -188,4 +212,5 @@ def run_all_benchmarks():
             continue  # do nothing
 
 
-run_all_benchmarks()
+# run_all_benchmarks()
+run_combined_benchmarks()
