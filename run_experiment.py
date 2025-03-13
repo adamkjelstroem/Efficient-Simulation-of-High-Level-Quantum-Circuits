@@ -22,6 +22,8 @@ QISKIT_METHODS_FOR_COMPARISON = [
     # "tensor_network", # TODO can only run if we enable GPU
 ]
 
+KEY_TIME_OUR_TOOL_SECONDS = "time_our_tool_s"
+
 
 # returns time in seconds
 def timer(func):
@@ -123,9 +125,9 @@ def run_raw_circuit_on_qiskit_method(raw_circuit: QuantumCircuit, qiskit_method:
 
 def run_on_raw_circuit(raw_circuit: QuantumCircuit, res: dict) -> dict:
     # run our tool directly
-    if "time_our_tool_s" not in res:
+    if KEY_TIME_OUR_TOOL_SECONDS not in res:
         print("running our tool", datetime.datetime.now())
-        res["time_our_tool_s"] = timer_for_our_tool(raw_circuit)
+        res[KEY_TIME_OUR_TOOL_SECONDS] = timer_for_our_tool(raw_circuit)
 
     # compile using Qiskit (method="extended_stabilizer"), then run our tool
     if "time_our_tool_transpiled_s" not in res:
