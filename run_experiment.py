@@ -52,7 +52,6 @@ def store_res(res_path: str, res: dict, should_print=False):
         print("file exists error on write to", res_path)
 
 
-# TODO actually use this everywhere
 def timer_for_our_tool_internal_format(internal_format: list, qubits: int):
     our_tool_s, simulation_result = timer(
         lambda: simulator.simulate(
@@ -123,7 +122,7 @@ def run_raw_circuit_on_qiskit_method(raw_circuit: QuantumCircuit, qiskit_method:
         return time_theirs_s
 
 
-def run_on_raw_circuit(raw_circuit: QuantumCircuit, res: dict) -> dict:
+def run_our_method_on_raw_circuit(raw_circuit: QuantumCircuit, res: dict) -> dict:
     # run our tool directly
     if KEY_TIME_OUR_TOOL_SECONDS not in res:
         print("running our tool", datetime.datetime.now())
@@ -154,6 +153,17 @@ def run_qiskit_methods_and_store_in_res(
             continue
 
         res[method_key] = run_raw_circuit_on_qiskit_method(raw_circuit, method)
+    return res
+
+
+def run_our_method_on_internal_format_and_store_in_res(
+    circuit_internal_format: list, qubits: int, res: dict
+) -> dict:
+    if KEY_TIME_OUR_TOOL_SECONDS not in res:
+        timing_result = timer_for_our_tool_internal_format(
+            circuit_internal_format, qubits
+        )
+        res[KEY_TIME_OUR_TOOL_SECONDS] = timing_result
     return res
 
 
@@ -191,7 +201,9 @@ def run_benchmarks_qasm_format(folder_path):
         print("results so far:")
         print(json.dumps(res, indent=4))
 
-        res = run_on_raw_circuit(QuantumCircuit.from_qasm_file(file_path), res)
+        res = run_our_method_on_raw_circuit(
+            QuantumCircuit.from_qasm_file(file_path), res
+        )
 
         store_res(result_file_path, res, should_print=True)
 
@@ -224,7 +236,7 @@ def benchmarks_comparator():
         circuit = generate_comparator_circuit(size)
 
         # run benchmark
-        res = run_on_raw_circuit(circuit, res)
+        res = run_our_method_on_raw_circuit(circuit, res)
 
         store_res(result_file_path, res, should_print=True)
 
