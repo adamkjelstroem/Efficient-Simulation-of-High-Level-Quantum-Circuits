@@ -119,8 +119,8 @@ def compose_several_qiskit_circuits(circuits: list[QuantumCircuit]):
     return combined_circuit
 
 
-def run_all_benchmarks():
-    # run all benchmarks in the 'stg_benchmarks/qs-circuits/low-tcount' folder.
+def list_all_benchmark_file_paths() -> list[str]:
+    res = []
     folder_path = "stg_benchmarks/qs-circuits/low-tcount"
     for filename in os.listdir(folder_path):
         file_path = os.path.join(folder_path, filename)
@@ -129,7 +129,13 @@ def run_all_benchmarks():
             continue
         if not os.path.isfile(file_path):  # Only process files, skip directories
             continue
+        res.append(file_path)
+    return res
 
+
+def run_all_benchmarks():
+    for file_path in list_all_benchmark_file_paths():
+        filename = file_path.split("/")[-1]
         fn_truth_table_hex = filename.split("Function")[1].split("LowTCount")[0]
         fn_truth_table_int = int(fn_truth_table_hex, 16)
         fn_truth_table_string = bin(fn_truth_table_int)[2:]
