@@ -130,7 +130,7 @@ def list_all_benchmark_file_paths() -> list[str]:
         if not os.path.isfile(file_path):  # Only process files, skip directories
             continue
         res.append(file_path)
-    return res
+    return sorted(res)
 
 
 def run_all_benchmarks():
