@@ -169,11 +169,9 @@ def run_combined_benchmarks():
 
         res = run_qiskit_methods_and_store_in_res(composed_circuit, res)
 
-        print(res)
+        # TODO need experiment for our code
 
-        # TODO timing logic, as usual
-        # TODO time to avoid all this copy-paste redundancy!
-        # TODO also need to run experiment for our code
+        store_res(result_path, res, should_print=True)
 
 
 def run_all_benchmarks():
