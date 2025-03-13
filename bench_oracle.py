@@ -148,6 +148,11 @@ def run_combined_benchmarks():
             parse_dot_qs_file_to_qiskit(file_path) for file_path in selected_file_paths
         ]
 
+        selected_benchmarks_truth_table_bin = [
+            file_path_to_truth_table_bin_and_hex_string(c)[0]
+            for c in selected_file_paths
+        ]
+
         composed_circuit = compose_several_qiskit_circuits(selected_circuits)
 
         result_path = (
@@ -156,10 +161,7 @@ def run_combined_benchmarks():
         res = load_res(
             result_path,
             {
-                "selected_benchmarks_truth_table_bin": [
-                    file_path_to_truth_table_bin_and_hex_string(c)[0]
-                    for c in selected_file_paths
-                ],
+                "selected_benchmarks_truth_table_bin": selected_benchmarks_truth_table_bin,
                 "qubits": composed_circuit.num_qubits,
             },
         )
