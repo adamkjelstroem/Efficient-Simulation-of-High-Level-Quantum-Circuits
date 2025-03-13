@@ -126,16 +126,16 @@ def run_on_raw_circuit(get_raw_circuit, res: dict) -> dict:
             print(transpiled.count_ops())
             res["time_our_tool_transpiled_s"] = timer_for_our_tool(transpiled)
 
-    # Compare against alternative methods:
-    methods = QISKIT_METHODS_FOR_COMPARISON
+    return run_qiskit_methods_and_store_in_res(get_raw_circuit(), res)
 
+
+def run_qiskit_methods_and_store_in_res(
+    raw_circuit: QuantumCircuit, res: dict, methods=QISKIT_METHODS_FOR_COMPARISON
+):
     for method in methods:
         method_key = "time_" + method + "_s"
         if method_key in res:
             continue
-
-        if raw_circuit is None:
-            raw_circuit = get_raw_circuit()
 
         res[method_key] = run_raw_circuit_on_qiskit_method(raw_circuit, method)
     return res
