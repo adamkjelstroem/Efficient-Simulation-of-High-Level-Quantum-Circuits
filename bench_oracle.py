@@ -174,13 +174,20 @@ def run_combined_benchmarks():
         store_res(result_path, res, should_print=True)
 
 
+def file_path_to_truth_table_bin_and_hex_string(file_path: str) -> str:
+    filename = file_path.split("/")[-1]
+    fn_truth_table_hex = filename.split("Function")[1].split("LowTCount")[0]
+    fn_truth_table_int = int(fn_truth_table_hex, 16)
+    fn_truth_table_bin = bin(fn_truth_table_int)[2:]
+    return fn_truth_table_bin, fn_truth_table_hex
+
+
 def run_all_benchmarks():
     for file_path in list_all_benchmark_file_paths():
-        filename = file_path.split("/")[-1]
-        fn_truth_table_hex = filename.split("Function")[1].split("LowTCount")[0]
-        fn_truth_table_int = int(fn_truth_table_hex, 16)
-        fn_truth_table_string = bin(fn_truth_table_int)[2:]
-        print(fn_truth_table_string)
+        fn_truth_table_bin, fn_truth_table_hex = (
+            file_path_to_truth_table_bin_and_hex_string(file_path)
+        )
+        print(fn_truth_table_bin)
 
         res_file_path = "results_oracle/" + str(fn_truth_table_hex) + ".json"
 
@@ -188,13 +195,13 @@ def run_all_benchmarks():
             res_file_path,
             {
                 "truth_table_hex": fn_truth_table_hex,
-                "truth_table_bin": fn_truth_table_string,
+                "truth_table_bin": fn_truth_table_bin,
             },
         )
 
         (our_time_s, _) = timer(
             lambda: simulate(
-                gen_circuit_internal_format(5, fn_truth_table_string), "0" * 6
+                gen_circuit_internal_format(5, fn_truth_table_bin), "0" * 6
             )
         )
         if "our_time_s" not in res:
