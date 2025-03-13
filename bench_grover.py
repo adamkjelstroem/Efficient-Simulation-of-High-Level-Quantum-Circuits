@@ -2,7 +2,12 @@ from qiskit import QuantumCircuit
 from qiskit.circuit.library import MCXGate
 
 
-from run_experiment import run_qiskit_methods_and_store_in_res, load_res, store_res
+from run_experiment import (
+    run_qiskit_methods_and_store_in_res,
+    load_res,
+    store_res,
+    run_our_method_on_internal_format_and_store_in_res,
+)
 from simulator import C_phi_XGate, CkXGate, C_phi_XGateSingleTrueEntry, C_phi_XGateCNF
 from simulator import HGate, XGate
 from simulator import simulate
@@ -158,18 +163,15 @@ def run_all_benchmarks_basic():
         res_file_path = "results_grover/" + str(benchmark_size) + ".json"
         res = load_res(res_file_path, {"size": benchmark_size})
 
-        (our_time_s, _) = timer(
-            lambda: simulate(
-                gen_grover_circuit_internal_format(
-                    benchmark_size - 1,
-                    "1" * benchmark_size,
-                    repetitions,
-                ),
-                "0" * benchmark_size,
-            )
+        res = run_our_method_on_internal_format_and_store_in_res(
+            gen_grover_circuit_internal_format(
+                benchmark_size - 1,
+                "1" * benchmark_size,
+                repetitions,
+            ),
+            benchmark_size,
+            res,
         )
-        if "our_time_s" not in res:
-            res["our_time_s"] = our_time_s
 
         qiskit_circ = gen_grover_as_qiskit(benchmark_size - 1, repetitions)
 
@@ -207,20 +209,12 @@ def run_all_benchmarks_CNF():
             res_file_path, {"size": benchmark_size, "repetitions": repetitions}
         )
 
-        if "our_time_s" not in res:
-            instance_internal_format = gen_grover_CNF_circuit_internal_format(
-                repetitions, cnf_instance
-            )
-
-            print("internal format gate count:", len(instance_internal_format))
-
-            (our_time_s, _) = timer(
-                lambda: simulate(
-                    instance_internal_format,
-                    "0" * benchmark_size,
-                )
-            )
-            res["our_time_s"] = our_time_s
+        instance_internal_format = gen_grover_CNF_circuit_internal_format(
+            repetitions, cnf_instance
+        )
+        res = run_our_method_on_internal_format_and_store_in_res(
+            instance_internal_format, benchmark_size, res
+        )
 
         qiskit_circ = gen_grover_CNF_circuit_as_qiskit(repetitions, cnf_instance)
 

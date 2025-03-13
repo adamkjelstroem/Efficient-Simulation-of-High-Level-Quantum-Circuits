@@ -2,7 +2,12 @@
 
 
 from qiskit import QuantumCircuit
-from run_experiment import run_qiskit_methods_and_store_in_res, load_res, store_res
+from run_experiment import (
+    run_qiskit_methods_and_store_in_res,
+    load_res,
+    store_res,
+    run_our_method_on_internal_format_and_store_in_res,
+)
 from simulator import C_phi_RzGate
 from simulator import HGate
 from simulator import simulate
@@ -200,13 +205,12 @@ def run_all_benchmarks():
             },
         )
 
-        (our_time_s, _) = timer(
-            lambda: simulate(
-                gen_circuit_internal_format(5, fn_truth_table_bin), "0" * 6
-            )
+        # TODO refactor this part: the individual scripts should only suppy the circuit in internal format
+        # TODO also get rid of local "timer" functions
+
+        res = run_our_method_on_internal_format_and_store_in_res(
+            gen_circuit_internal_format(5, fn_truth_table_bin), 6, res
         )
-        if "our_time_s" not in res:
-            res["our_time_s"] = our_time_s
 
         qiskit_circ = parse_dot_qs_file_to_qiskit(file_path)
 
