@@ -35,13 +35,6 @@ def gen_circuit_internal_format(fn_bitcnt: int, truth_table_string: str):
     return circuit
 
 
-def timer(func):
-    t1 = time.time()
-    res = func()
-    t2 = time.time()
-    return t2 - t1, res
-
-
 # Parse files from the /stg_benchmarks folder
 # in the .qs file format into the qiskit format
 def parse_dot_qs_file_to_qiskit(file_path):
@@ -204,9 +197,6 @@ def run_all_benchmarks():
                 "truth_table_bin": fn_truth_table_bin,
             },
         )
-
-        # TODO refactor this part: the individual scripts should only suppy the circuit in internal format
-        # TODO also get rid of local "timer" functions
 
         res = run_our_method_on_internal_format_and_store_in_res(
             gen_circuit_internal_format(5, fn_truth_table_bin), 6, res

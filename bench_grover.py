@@ -145,13 +145,6 @@ def gen_grover_CNF_circuit_as_qiskit(repetitions, CNF_instance: list[str]):
     return qs
 
 
-def timer(func):
-    t1 = time.time()
-    res = func()
-    t2 = time.time()
-    return t2 - t1, res
-
-
 BENCH_SIZES = [5, 10, 15, 20, 25, 30, 40, 45, 50, 75, 100, 200, 500, 1000]
 
 
