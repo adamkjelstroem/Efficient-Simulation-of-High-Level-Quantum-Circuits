@@ -18,7 +18,7 @@ import json
 import random
 
 
-# generate circuits of the form H^{otimes 5} C_\varphi X H^{otimes 5}
+# generate circuits of the form H^{otimes 5} C_\varphi X
 # for different choices of varphi: {0,1}^5 \arrow {0,1}
 
 
@@ -30,7 +30,7 @@ def gen_circuit_internal_format(fn_bitcnt: int, truth_table_string: str):
 
     circuit = circuit + [HGate(i) for i in range(fn_bitcnt)]
     circuit.append(C_phi_RzGate([i for i in range(n)], math.pi, truth_table_string))
-    circuit = circuit + [HGate(i) for i in range(fn_bitcnt)]
+    # circuit = circuit + [HGate(i) for i in range(fn_bitcnt)]
 
     return circuit
 
