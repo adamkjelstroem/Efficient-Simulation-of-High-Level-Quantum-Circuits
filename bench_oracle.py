@@ -2,7 +2,7 @@
 
 
 from qiskit import QuantumCircuit
-from run_experiment import run_raw_circuit_on_qiskit_method
+from run_experiment import run_qiskit_methods_and_store_in_res
 from simulator import C_phi_RzGate
 from simulator import HGate
 from simulator import simulate
@@ -186,20 +186,7 @@ def run_all_benchmarks():
 
         qiskit_circ = parse_dot_qs_file_to_qiskit(file_path)
 
-        methods = [
-            "matrix_product_state",
-            "statevector",
-            "density_matrix",
-            "extended_stabilizer",
-            # "tensor_network", # TODO can only run if we enable GPU
-        ]
-
-        for method in methods:
-            method_key = "time_" + method + "_s"
-            if method_key in res:
-                continue
-
-            res[method_key] = run_raw_circuit_on_qiskit_method(qiskit_circ, method)
+        res = run_qiskit_methods_and_store_in_res(qiskit_circ, res)
 
         to_write = json.dumps(res, indent=4)
         print("writing result:")

@@ -2,7 +2,7 @@ from qiskit import QuantumCircuit
 from qiskit.circuit.library import MCXGate
 
 
-from run_experiment import run_raw_circuit_on_qiskit_method
+from run_experiment import run_qiskit_methods_and_store_in_res
 from simulator import C_phi_XGate, CkXGate, C_phi_XGateSingleTrueEntry, C_phi_XGateCNF
 from simulator import HGate, XGate
 from simulator import simulate
@@ -178,20 +178,7 @@ def run_all_benchmarks_basic():
 
         qiskit_circ = gen_grover_as_qiskit(benchmark_size - 1, repetitions)
 
-        methods = [
-            "matrix_product_state",
-            "statevector",
-            "density_matrix",
-            "extended_stabilizer",
-            # "tensor_network", # TODO can only run if we enable GPU
-        ]
-
-        for method in methods:
-            method_key = "time_" + method + "_s"
-            if method_key in res:
-                continue
-
-            res[method_key] = run_raw_circuit_on_qiskit_method(qiskit_circ, method)
+        res = run_qiskit_methods_and_store_in_res(qiskit_circ, res)
 
         to_write = json.dumps(res, indent=4)
         print("writing result:")
@@ -252,20 +239,7 @@ def run_all_benchmarks_CNF():
 
         qiskit_circ = gen_grover_CNF_circuit_as_qiskit(repetitions, cnf_instance)
 
-        methods = [
-            "matrix_product_state",
-            "statevector",
-            "density_matrix",
-            "extended_stabilizer",
-            # "tensor_network", # TODO can only run if we enable GPU
-        ]
-
-        for method in methods:
-            method_key = "time_" + method + "_s"
-            if method_key in res:
-                continue
-
-            res[method_key] = run_raw_circuit_on_qiskit_method(qiskit_circ, method)
+        res = run_qiskit_methods_and_store_in_res(qiskit_circ, res)
 
         to_write = json.dumps(res, indent=4)
         print("writing result:")
