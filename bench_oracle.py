@@ -43,7 +43,7 @@ def parse_dot_qs_file_to_qiskit(file_path):
         lines = f.readlines()
 
         ancillas = 0
-        qubits = 7  # fixed for these circuits
+        qubits = 6  # fixed for these circuits (5 inputs, 1 output)
 
         # parse for number of ancillas
         for line in lines:
