@@ -36,6 +36,8 @@ def timer(func):
     return t2 - t1, res
 
 
+# Parse files from the /stg_benchmarks folder
+# in the .qs file format into the qiskit format
 def parse_dot_qs_file_to_qiskit(file_path):
     qs = None
 
