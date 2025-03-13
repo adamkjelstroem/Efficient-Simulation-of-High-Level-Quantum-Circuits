@@ -81,6 +81,44 @@ def parse_dot_qs_file_to_qiskit(file_path):
     return qs
 
 
+def compose_several_qiskit_circuits(circuits: list[QuantumCircuit]):
+    total_qubits = sum(c.num_qubits for c in circuits) + 1
+    # NOTE the +1 is for the output bit of the composition
+
+    combined_circuit = QuantumCircuit(total_qubits)
+
+    # Apply H to input qubits
+    offset = 0
+    for circuit in circuits:
+        # apply H to the first 5 qubits
+        for i in range(5):
+            combined_circuit.h(i + offset)
+
+        offset += circuit.num_qubits
+
+    # insert the circuits
+    offset = 0
+    for circuit in circuits:
+        new_qubits = [offset + i for i in range(circuit.num_qubits)]
+        combined_circuit.compose(
+            circuit,
+            qubits=new_qubits,
+            inplace=True,
+        )
+
+        offset += circuit.num_qubits
+
+    offset = 0
+    target_qubits = []
+    for circuit in circuits:
+        target_qubits.append(offset + 5)  # the target qubit is the 6th (+5)
+        offset += circuit.num_qubits
+
+    combined_circuit.mcx(target_qubits, combined_circuit.num_qubits - 1)
+
+    return combined_circuit
+
+
 def run_all_benchmarks():
     # run all benchmarks in the 'stg_benchmarks/qs-circuits/low-tcount' folder.
     folder_path = "stg_benchmarks/qs-circuits/low-tcount"
