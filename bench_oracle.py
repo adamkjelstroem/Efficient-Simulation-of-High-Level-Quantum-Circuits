@@ -98,7 +98,10 @@ def run_all_benchmarks():
         res = None
         res_file_path = "results_oracle/" + str(fn_truth_table_hex) + ".json"
         if not os.path.isfile(res_file_path):
-            res = {"truth_table_hex": fn_truth_table_hex}
+            res = {
+                "truth_table_hex": fn_truth_table_hex,
+                "truth_table_bin": fn_truth_table_string,
+            }
         else:
             with open(res_file_path) as f:
                 res = json.load(f)
