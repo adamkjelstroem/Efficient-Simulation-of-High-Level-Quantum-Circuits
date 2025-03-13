@@ -121,20 +121,14 @@ def run_raw_circuit_on_qiskit_method(raw_circuit: QuantumCircuit, qiskit_method:
         return time_theirs_s
 
 
-def run_on_raw_circuit(get_raw_circuit, res: dict) -> dict:
-    raw_circuit = None
-
+def run_on_raw_circuit(raw_circuit: QuantumCircuit, res: dict) -> dict:
     # run our tool directly
     if "time_our_tool_s" not in res:
-        if raw_circuit is None:
-            raw_circuit = get_raw_circuit()
         print("running our tool", datetime.datetime.now())
         res["time_our_tool_s"] = timer_for_our_tool(raw_circuit)
 
     # compile using Qiskit (method="extended_stabilizer"), then run our tool
     if "time_our_tool_transpiled_s" not in res:
-        if raw_circuit is None:
-            raw_circuit = get_raw_circuit()
         print("transpiling for method: time_our_tool_transpiled_s")
         transpiled = transpile_using_aer_method("extended_stabilizer", raw_circuit)
 
@@ -146,7 +140,7 @@ def run_on_raw_circuit(get_raw_circuit, res: dict) -> dict:
             print(transpiled.count_ops())
             res["time_our_tool_transpiled_s"] = timer_for_our_tool(transpiled)
 
-    return run_qiskit_methods_and_store_in_res(get_raw_circuit(), res)
+    return run_qiskit_methods_and_store_in_res(raw_circuit, res)
 
 
 def run_qiskit_methods_and_store_in_res(
@@ -195,7 +189,7 @@ def run_benchmarks_qasm_format(folder_path):
         print("results so far:")
         print(json.dumps(res, indent=4))
 
-        res = run_on_raw_circuit(lambda: QuantumCircuit.from_qasm_file(file_path), res)
+        res = run_on_raw_circuit(QuantumCircuit.from_qasm_file(file_path), res)
 
         store_res(result_file_path, res, should_print=True)
 
@@ -228,7 +222,7 @@ def benchmarks_comparator():
         circuit = generate_comparator_circuit(size)
 
         # run benchmark
-        res = run_on_raw_circuit(lambda: circuit, res)
+        res = run_on_raw_circuit(circuit, res)
 
         store_res(result_file_path, res, should_print=True)
 
