@@ -158,8 +158,9 @@ def run_combined_benchmarks():
         res = load_res(
             result_path,
             {
-                "selected_benchmarks": [
-                    c.split("/")[-1].split(".")[0] for c in selected_file_paths
+                "selected_benchmarks_truth_table_bin": [
+                    file_path_to_truth_table_bin_and_hex_string(c)[0]
+                    for c in selected_file_paths
                 ],
                 "qubits": composed_circuit.num_qubits,
             },
@@ -174,7 +175,7 @@ def run_combined_benchmarks():
         store_res(result_path, res, should_print=True)
 
 
-def file_path_to_truth_table_bin_and_hex_string(file_path: str) -> str:
+def file_path_to_truth_table_bin_and_hex_string(file_path: str) -> tuple[str, str]:
     filename = file_path.split("/")[-1]
     fn_truth_table_hex = filename.split("Function")[1].split("LowTCount")[0]
     fn_truth_table_int = int(fn_truth_table_hex, 16)
