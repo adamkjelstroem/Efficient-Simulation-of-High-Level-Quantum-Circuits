@@ -23,6 +23,7 @@ QISKIT_METHODS_FOR_COMPARISON = [
 ]
 
 KEY_TIME_OUR_TOOL_SECONDS = "time_our_tool_s"
+KEY_TIME_OUR_TOOL_TRANSPILED_SECONDS = "time_our_tool_transpiled_s"
 
 
 # returns time in seconds
@@ -129,17 +130,17 @@ def run_our_method_on_raw_circuit(raw_circuit: QuantumCircuit, res: dict) -> dic
         res[KEY_TIME_OUR_TOOL_SECONDS] = timer_for_our_tool(raw_circuit)
 
     # compile using Qiskit (method="extended_stabilizer"), then run our tool
-    if "time_our_tool_transpiled_s" not in res:
+    if KEY_TIME_OUR_TOOL_TRANSPILED_SECONDS not in res:
         print("transpiling for method: time_our_tool_transpiled_s")
         transpiled = transpile_using_aer_method("extended_stabilizer", raw_circuit)
 
         non_stabilizer_count = transpiled.count_ops().get("rz", 0)
 
         if non_stabilizer_count > 50:
-            res["time_our_tool_transpiled_s"] = "TO"
+            res[KEY_TIME_OUR_TOOL_TRANSPILED_SECONDS] = "TO"
         else:
             print(transpiled.count_ops())
-            res["time_our_tool_transpiled_s"] = timer_for_our_tool(transpiled)
+            res[KEY_TIME_OUR_TOOL_TRANSPILED_SECONDS] = timer_for_our_tool(transpiled)
 
     return run_qiskit_methods_and_store_in_res(raw_circuit, res)
 
