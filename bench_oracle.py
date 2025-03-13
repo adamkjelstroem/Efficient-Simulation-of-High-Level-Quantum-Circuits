@@ -170,9 +170,32 @@ def run_combined_benchmarks():
 
         res = run_qiskit_methods_and_store_in_res(composed_circuit, res)
 
-        # TODO need experiment for our code
+        internal_format, internal_qubit_count = combined_benchmark_internal_format(
+            selected_benchmarks_truth_table_bin
+        )
+
+        res = run_our_method_on_internal_format_and_store_in_res(
+            internal_format, internal_qubit_count, res
+        )
 
         store_res(result_path, res, should_print=True)
+
+
+# produce the combined benchmark.
+def combined_benchmark_internal_format(
+    selected_benchmarks_truth_table_bin: list[str],
+) -> tuple[list, int]:
+    # need 5 qubits per original benchmark + 1 for the target
+    qubits = len(selected_benchmarks_truth_table_bin) * 5 + 1
+
+    circuit = []
+    circuit = circuit + [
+        HGate(i) for i in range(qubits - 1)
+    ]  # apply H to all input qubits
+
+    # TODO
+
+    return circuit, qubits
 
 
 def file_path_to_truth_table_bin_and_hex_string(file_path: str) -> tuple[str, str]:
