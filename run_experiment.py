@@ -38,6 +38,18 @@ def load_res(res_path: str, default: dict) -> dict:
     return default
 
 
+def store_res(res_path: str, res: dict, should_print=False):
+    try:
+        with open(res_path, "w") as file:
+            to_write = json.dumps(res, indent=4)
+            if should_print:
+                print("writing result")
+                print(to_write)
+            file.write(to_write)
+    except FileExistsError:
+        print("file exists error on write to", res_path)
+
+
 # TODO actually use this everywhere
 def timer_for_our_tool_internal_format(internal_format: list, qubits: int):
     our_tool_s, simulation_result = timer(
@@ -185,16 +197,7 @@ def benchmarks(folder_path):
 
         res = run_on_raw_circuit(lambda: QuantumCircuit.from_qasm_file(file_path), res)
 
-        to_write = json.dumps(res, indent=4)
-
-        print("writing result:")
-        print(to_write)
-
-        try:
-            with open(result_file_path, "w") as file:
-                file.write(to_write)
-        except FileExistsError:
-            continue  # do nothing
+        store_res(result_file_path, res, should_print=True)
 
 
 def benchmarks_comparator():
@@ -227,15 +230,7 @@ def benchmarks_comparator():
         # run benchmark
         res = run_on_raw_circuit(lambda: circuit, res)
 
-        to_write = json.dumps(res, indent=4)
-        print("writing result:")
-        print(to_write)
-        # store result
-        try:
-            with open(result_file_path, "w") as file:
-                file.write(to_write)
-        except FileExistsError:
-            continue  # do nothing
+        store_res(result_file_path, res, should_print=True)
 
 
 if __name__ == "__main__":

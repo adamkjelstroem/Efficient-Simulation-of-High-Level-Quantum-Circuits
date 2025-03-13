@@ -2,7 +2,7 @@ from qiskit import QuantumCircuit
 from qiskit.circuit.library import MCXGate
 
 
-from run_experiment import run_qiskit_methods_and_store_in_res, load_res
+from run_experiment import run_qiskit_methods_and_store_in_res, load_res, store_res
 from simulator import C_phi_XGate, CkXGate, C_phi_XGateSingleTrueEntry, C_phi_XGateCNF
 from simulator import HGate, XGate
 from simulator import simulate
@@ -175,15 +175,7 @@ def run_all_benchmarks_basic():
 
         res = run_qiskit_methods_and_store_in_res(qiskit_circ, res)
 
-        to_write = json.dumps(res, indent=4)
-        print("writing result:")
-        print(to_write)
-
-        try:
-            with open(res_file_path, "w") as file:
-                file.write(to_write)
-        except FileExistsError:
-            continue  # do nothing
+        store_res(res_file_path, res, should_print=True)
 
 
 # Run all CNF-type benchmarks
@@ -234,15 +226,7 @@ def run_all_benchmarks_CNF():
 
         res = run_qiskit_methods_and_store_in_res(qiskit_circ, res)
 
-        to_write = json.dumps(res, indent=4)
-        print("writing result:")
-        print(to_write)
-
-        try:
-            with open(res_file_path, "w") as file:
-                file.write(to_write)
-        except FileExistsError:
-            continue  # do nothing
+        store_res(res_file_path, res, should_print=True)
 
 
 # run_all_benchmarks_basic()
