@@ -58,9 +58,6 @@ def gen_grover_as_qiskit(fn_bitcnt: int, repetitions):
     return qs
 
 
-CNF_instance = ["0100001001", "0110110101", "000101010"]
-
-
 def gen_grover_CNF_circuit_internal_format(repetitions, CNF_instance: list[str]):
 
     n = sum([len(x) for x in CNF_instance]) + 1
