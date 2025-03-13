@@ -1,5 +1,6 @@
 import json
 import matplotlib.pyplot as plt
+from run_experiment import KEY_TIME_OUR_TOOL_SECONDS
 
 
 def get_results(folder_path, metadata, result_data, format_metadata=[]):
@@ -69,7 +70,7 @@ def plot_full_CVO_QRAM():
         "results",
         ["control_bits_without_target_bit", "ckrz_gates"],
         [
-            "time_our_tool_s",
+            KEY_TIME_OUR_TOOL_SECONDS,
             "time_our_tool_transpiled_s",
             "time_matrix_product_state_s",
             "time_statevector_s",
@@ -103,7 +104,7 @@ def plot_full_comparator():
         ["size", "qubits"],
         [
             "high_level_s",
-            "time_our_tool_s",
+            KEY_TIME_OUR_TOOL_SECONDS,
             "time_our_tool_transpiled_s",
             "time_matrix_product_state_s",
             "time_statevector_s",
@@ -169,7 +170,7 @@ def plot_full_grover():
         "results_grover",
         ["size"],
         [
-            "our_time_s",
+            KEY_TIME_OUR_TOOL_SECONDS,
             "time_matrix_product_state_s",
             "time_statevector_s",
             "time_density_matrix_s",
@@ -200,7 +201,7 @@ def plot_full_grover_CNF():
         "results_grover_cnf",
         ["size"],
         [
-            "our_time_s",
+            KEY_TIME_OUR_TOOL_SECONDS,
             "time_matrix_product_state_s",
             "time_statevector_s",
             "time_density_matrix_s",
