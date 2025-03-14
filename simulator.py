@@ -197,7 +197,7 @@ def _basis_state_encoding(bitstring: str):
 
 
 # returns the state ket{s1}+\ket{s2}
-def basis_state_encoding_two(s1: str, s2: str):
+def _basis_state_encoding_two(s1: str, s2: str):
     if s1 == s2:
         return _basis_state_encoding(s1)
 
@@ -256,15 +256,14 @@ def C_phi_RzGate(bits: list, theta, phi_truth_table_string: str):
 
     magic_state = [(c1, m1)]
     phi_domain_size = len(bits) - 1  # input bits over phi
-    for i, val in enumerate(phi_truth_table_string):
-        # phi(x_bin)=val
-        if val != "1":
-            continue
 
-        x_bin = _int_to_zero_prefixed_bin(i, phi_domain_size)
+    pairs_of_nonzero_indices = _make_pairs_of_nonzero_indices(
+        phi_domain_size, phi_truth_table_string
+    )
 
-        m2 = _basis_state_encoding(
-            x_bin + "1"
+    for s1, s2 in pairs_of_nonzero_indices:
+        m2 = _basis_state_encoding_two(
+            s1 + "1", s2 + "1"
         )  # append with a "1" to handle target bit
         c2 = (math.cos(theta) + 1j * math.sin(theta) - 1) / (2 * (len(bits) / 2.0))
         magic_state.append((c2, m2))
