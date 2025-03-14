@@ -37,7 +37,11 @@ def timer(func):
 def load_res(res_path: str, default: dict) -> dict:
     if os.path.exists(res_path):
         with open(res_path) as f:
-            return json.load(f)
+            data = json.load(f)
+            for k in default:
+                if k not in data:
+                    data[k] = default[k]
+            return data
     return default
 
 
