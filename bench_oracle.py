@@ -159,7 +159,7 @@ def list_all_benchmarks_in_folder(folder_path: str) -> list[str]:
 def run_combined_benchmarks():
     all_benchmark_file_paths = list_all_benchmark_file_paths_low_qubits()
 
-    for number_of_benchmarks_to_combine in [1, 2, 3, 4, 5, 6]:
+    for number_of_benchmarks_to_combine in range(1, 20):
         random.seed(
             number_of_benchmarks_to_combine
         )  # fixed seed as a function of number_of_benchmarks_to_combine
@@ -177,7 +177,8 @@ def run_combined_benchmarks():
             for c in selected_file_paths
         ]
 
-        composed_circuit = compose_several_qiskit_circuits(selected_circuits)
+        # TODO we're running a test of this
+        composed_circuit = compose_several_qiskit_circuits_chained(selected_circuits)
 
         result_path = (
             "results_oracle_combined/" + str(number_of_benchmarks_to_combine) + ".json"
@@ -186,7 +187,7 @@ def run_combined_benchmarks():
             result_path,
             {
                 "selected_benchmarks_truth_table_bin": selected_benchmarks_truth_table_bin,
-                "qubits": composed_circuit.num_qubits,
+                "num_oracles": number_of_benchmarks_to_combine,
             },
         )
 
@@ -197,6 +198,8 @@ def run_combined_benchmarks():
         internal_format, internal_qubit_count = combined_benchmark_internal_format(
             selected_benchmarks_truth_table_bin
         )
+
+        store_res(result_path, res, should_print=True)
 
         res = run_our_method_on_internal_format_and_store_in_res(
             internal_format, internal_qubit_count, res
