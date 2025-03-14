@@ -192,7 +192,7 @@ def _uniform_superposition(bitcnt):
 
 
 # Returns the basis state \ket{bitstring}
-def _basis_state_encoding(bitstring):
+def _basis_state_encoding(bitstring: str):
     return [XGate(t) for t in range(len(bitstring)) if bitstring[t] == "1"]
 
 
