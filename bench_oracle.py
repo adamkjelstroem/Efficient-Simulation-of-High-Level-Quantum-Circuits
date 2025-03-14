@@ -45,6 +45,9 @@ def parse_dot_qs_file_to_qiskit(file_path):
             if "using" in line:
                 ancillas = int(line.split("[")[1].split("]")[0])
 
+            if "LowQubit():" in line:  # handles the "low-qubit" benchmarks
+                qubits = 0
+
         qs = QuantumCircuit(qubits + ancillas)
 
         # parse lines
@@ -53,7 +56,14 @@ def parse_dot_qs_file_to_qiskit(file_path):
             is_CX = "CNOT" in line
             is_X = "X" in line
 
-            if is_CCX or is_CX or is_X:
+            is_adjoint = "Adjoint " in line
+            is_T = "T " in line
+            is_S = "S " in line
+            is_H = "H " in line
+
+            is_gate = is_CCX or is_CX or is_X or is_T or is_S or is_H
+
+            if is_gate:
                 # parse a gate
                 params_parsed = []
                 params_string = line.split("(")[1].split(")")[0]
@@ -71,6 +81,19 @@ def parse_dot_qs_file_to_qiskit(file_path):
                     qs.cx(params_parsed[0], params_parsed[1])
                 if is_X:
                     qs.x(params_parsed[0])
+                if is_T:
+                    qs.t(params_parsed[0])
+                    if is_adjoint:
+                        qs.s(params_parsed[0])
+                        qs.s(params_parsed[0])
+                        qs.s(params_parsed[0])
+                if is_S:
+                    qs.s(params_parsed[0])
+                    if is_adjoint:
+                        qs.s(params_parsed[0])
+                        qs.s(params_parsed[0])
+                if is_H:
+                    qs.h(params_parsed[0])
     return qs
 
 
