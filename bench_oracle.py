@@ -214,7 +214,7 @@ def combined_benchmark_internal_format(
 
         offset += QUBITS_PER_ORIG_BENCH
 
-    circuit.append(CkXGate(all_ancillary_qubits))
+    circuit = circuit + CkXGate(all_ancillary_qubits)
 
     return circuit, qubits
 
