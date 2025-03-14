@@ -214,7 +214,6 @@ def run_combined_benchmarks():
             for c in selected_file_paths
         ]
 
-        # TODO we're running a test of this
         composed_circuit = compose_several_qiskit_circuits_chained(selected_circuits)
 
         result_path = (
