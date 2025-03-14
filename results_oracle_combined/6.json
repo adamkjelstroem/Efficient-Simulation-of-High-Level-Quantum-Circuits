@@ -1,0 +1,16 @@
+{
+    "selected_benchmarks_truth_table_bin": [
+        "11101110100001001010000001100000",
+        "11101000100000001000100010000000",
+        "111000010000000",
+        "11100000101010001100100010000000",
+        "11101010110010000110001001000000",
+        "10001000100000001000000010000000"
+    ],
+    "time_matrix_product_state_s": 109.64286684989929,
+    "time_statevector_s": "OOM",
+    "time_density_matrix_s": "OOM",
+    "time_extended_stabilizer_s": "OOM",
+    "time_our_tool_s": 57.180431842803955,
+    "num_oracles": 6
+}
