@@ -157,7 +157,7 @@ def list_all_benchmarks_in_folder(folder_path: str) -> list[str]:
 
 
 def run_combined_benchmarks():
-    all_benchmark_file_paths = list_all_benchmark_file_paths_low_tcount()
+    all_benchmark_file_paths = list_all_benchmark_file_paths_low_qubits()
 
     for number_of_benchmarks_to_combine in [1, 2, 3, 4, 5, 6]:
         random.seed(
