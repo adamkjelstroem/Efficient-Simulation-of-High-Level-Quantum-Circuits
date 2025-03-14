@@ -541,7 +541,7 @@ def simulate(circuit: list, coefficient_of_interest: list | str, timeout=-1) -> 
     if cnt == EARLY_TIMEOUT:
         print("early timeout after (s):", PERFORM_RUNTIME_ESTIMATE_AFTER)
 
-    print("product size: ", product_size)
+    print("circuit rank: ", product_size)
     if (
         product_size > 10**10
     ):  # 10^10 is absurdly large, so this is sure to take over 1 hr
