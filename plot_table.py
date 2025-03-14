@@ -169,7 +169,7 @@ def plot_full_oracle():
 def plot_full_oracle_combined():
     results = get_results(
         "results_oracle_combined",
-        ["qubits"],
+        ["num_oracles"],
         [
             KEY_TIME_OUR_TOOL_SECONDS,
             "time_matrix_product_state_s",
