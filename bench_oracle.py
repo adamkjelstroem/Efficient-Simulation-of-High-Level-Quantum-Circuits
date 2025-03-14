@@ -8,7 +8,7 @@ from run_experiment import (
     store_res,
     run_our_method_on_internal_format_and_store_in_res,
 )
-from simulator import C_phi_RzGate
+from simulator import C_phi_RzGate, CkXGate
 from simulator import HGate
 from simulator import simulate
 import math
@@ -185,15 +185,36 @@ def run_combined_benchmarks():
 def combined_benchmark_internal_format(
     selected_benchmarks_truth_table_bin: list[str],
 ) -> tuple[list, int]:
-    # need 5 qubits per original benchmark + 1 for the target
-    qubits = len(selected_benchmarks_truth_table_bin) * 5 + 1
+    QUBITS_PER_ORIG_BENCH = 6
+    # need 5 qubits per original benchmark: 5 for the inputs, 1 for the intermediate output
+
+    # + 1 for the combined output
+    qubits = len(selected_benchmarks_truth_table_bin) * QUBITS_PER_ORIG_BENCH + 1
+
+    all_ancillary_qubits = [
+        6 * i + 6 for i in range(len(selected_benchmarks_truth_table_bin))
+    ]
 
     circuit = []
     circuit = circuit + [
-        HGate(i) for i in range(qubits - 1)
-    ]  # apply H to all input qubits
+        HGate(i) for i in range(qubits - 1) if not i in all_ancillary_qubits
+    ]  # apply H to all input qubits, skipping all ancillary qubits
 
-    # TODO
+    offset = 0
+    for truth_table_bin in selected_benchmarks_truth_table_bin:
+        circuit.append(HGate(offset + 6))
+        circuit.append(
+            C_phi_RzGate(
+                [offset + i for i in range(QUBITS_PER_ORIG_BENCH)],
+                math.pi,
+                truth_table_bin,
+            )
+        )
+        circuit.append(HGate(offset + 6))
+
+        offset += QUBITS_PER_ORIG_BENCH
+
+    circuit.append(CkXGate(all_ancillary_qubits))
 
     return circuit, qubits
 
