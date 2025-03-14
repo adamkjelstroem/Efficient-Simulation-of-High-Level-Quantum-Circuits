@@ -180,7 +180,7 @@ def plot_full_oracle_combined():
     )
 
     headers = [
-        "Qubits",
+        "Oracles",
         "Direct",
         "MProdS",
         "SVec",
