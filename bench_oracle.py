@@ -1,6 +1,3 @@
-# TODO take inspiration from gen_CVO_QRAM_benchmarks.py for this
-
-
 from qiskit import QuantumCircuit
 from run_experiment import (
     run_qiskit_methods_and_store_in_res,
@@ -10,11 +7,8 @@ from run_experiment import (
 )
 from simulator import C_phi_RzGate, CkXGate
 from simulator import HGate
-from simulator import simulate
 import math
-import time
 import os
-import json
 import random
 
 
