@@ -135,9 +135,16 @@ def compose_several_qiskit_circuits(circuits: list[QuantumCircuit]):
     return combined_circuit
 
 
-def list_all_benchmark_file_paths() -> list[str]:
+def list_all_benchmark_file_paths_low_tcount() -> list[str]:
+    return list_all_benchmarks_in_folder("stg_benchmarks/qs-circuits/low-tcount")
+
+
+def list_all_benchmark_file_paths_low_qubits() -> list[str]:
+    return list_all_benchmarks_in_folder("stg_benchmarks/qs-circuits/low-qubits")
+
+
+def list_all_benchmarks_in_folder(folder_path: str) -> list[str]:
     res = []
-    folder_path = "stg_benchmarks/qs-circuits/low-tcount"
     for filename in os.listdir(folder_path):
         file_path = os.path.join(folder_path, filename)
 
@@ -150,7 +157,7 @@ def list_all_benchmark_file_paths() -> list[str]:
 
 
 def run_combined_benchmarks():
-    all_benchmark_file_paths = list_all_benchmark_file_paths()
+    all_benchmark_file_paths = list_all_benchmark_file_paths_low_tcount()
 
     for number_of_benchmarks_to_combine in [1, 2, 3, 4, 5, 6]:
         random.seed(
@@ -245,7 +252,7 @@ def file_path_to_truth_table_bin_and_hex_string(file_path: str) -> tuple[str, st
 
 
 def run_all_benchmarks():
-    for file_path in list_all_benchmark_file_paths():
+    for file_path in list_all_benchmark_file_paths_low_tcount():
         fn_truth_table_bin, fn_truth_table_hex = (
             file_path_to_truth_table_bin_and_hex_string(file_path)
         )
