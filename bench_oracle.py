@@ -245,7 +245,9 @@ def combined_benchmark_internal_format(
 
 def file_path_to_truth_table_bin_and_hex_string(file_path: str) -> tuple[str, str]:
     filename = file_path.split("/")[-1]
-    fn_truth_table_hex = filename.split("Function")[1].split("LowTCount")[0]
+    fn_truth_table_hex = (
+        filename.split("Function")[1].split("LowTCount")[0].split("LowQubit")[0]
+    )
     fn_truth_table_int = int(fn_truth_table_hex, 16)
     fn_truth_table_bin = bin(fn_truth_table_int)[2:]
     return fn_truth_table_bin, fn_truth_table_hex
