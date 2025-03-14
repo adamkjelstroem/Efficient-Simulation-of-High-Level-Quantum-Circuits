@@ -165,6 +165,38 @@ def plot_full_oracle():
     print()
 
 
+# the "more involved" oracle benchmark
+def plot_full_oracle_combined():
+    results = get_results(
+        "results_oracle_combined",
+        ["qubits"],
+        [
+            KEY_TIME_OUR_TOOL_SECONDS,
+            "time_matrix_product_state_s",
+            "time_statevector_s",
+            "time_density_matrix_s",
+            "time_extended_stabilizer_s",
+        ],
+    )
+
+    headers = [
+        "Qubits",
+        "Direct",
+        "MProdS",
+        "SVec",
+        "DMatr",
+        "ExtStab",
+    ]
+
+    results = sorted(results, key=lambda row: row[0])
+
+    table = tabulate(results, headers, tablefmt="latex")
+
+    print()
+    print(table)
+    print()
+
+
 def plot_full_grover():
     results = get_results(
         "results_grover",
@@ -231,5 +263,6 @@ if __name__ == "__main__":
     # plot_full_CVO_QRAM()
     # plot_full_comparator()
     # plot_full_oracle()
+    plot_full_oracle_combined()
     # plot_full_grover()
-    plot_full_grover_CNF()
+    # plot_full_grover_CNF()
