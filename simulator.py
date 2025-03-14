@@ -196,6 +196,40 @@ def _basis_state_encoding(bitstring):
     return [XGate(t) for t in range(len(bitstring)) if bitstring[t] == "1"]
 
 
+# returns the state ket{s1}+\ket{s2}
+def basis_state_encoding_two(s1: str, s2: str):
+    if s1 == s2:
+        return _basis_state_encoding(s1)
+
+    differing_idx = -1
+    # find differing index
+    for i, (c1, c2) in enumerate(zip(s1, s2)):
+        if c1 != c2:
+            differing_idx = i
+
+    if c1[i] == "1":
+        # swap
+        tmp = c1
+        c1 = c2
+        c2 = tmp
+
+    # now, c1[i] = "0" and c2[i] = "1"
+
+    circuit = []
+    circuit.append(HGate(differing_idx))
+    for i, (c1, c2) in enumerate(zip(s1, s2)):
+        if i == differing_idx:
+            continue
+
+        if c1 != c2:
+            circuit.append(CXGate(i, differing_idx))
+
+        if c1 == "1":
+            circuit.append(XGate(i))
+
+    return circuit
+
+
 # C^k Rz(theta) gate
 # the last element in 'bits' is the target bit.
 def CkRzGate(bits: list, theta):
