@@ -260,12 +260,8 @@ def C_phi_RzGate(bits: list, theta, phi_truth_table_string: str):
         # phi(x_bin)=val
         if val != "1":
             continue
-        x_bin = bin(i)
-        x_bin = x_bin[2:]  # trim away "0b" prefix
 
-        x_bin = (
-            "0" * (phi_domain_size - len(x_bin)) + x_bin
-        )  # pad x_bin with zeros as necessary
+        x_bin = _int_to_zero_prefixed_bin(i, phi_domain_size)
 
         m2 = _basis_state_encoding(
             x_bin + "1"
@@ -275,6 +271,16 @@ def C_phi_RzGate(bits: list, theta, phi_truth_table_string: str):
         # NOTE we might not need the scaling factor as we use projective measurements?
 
     return DiagonalGate(bits, magic_state)
+
+
+def _int_to_zero_prefixed_bin(val: int, final_length: int):
+    in_bin = bin(val)
+    in_bin = in_bin[2:]  # trim away "0b" prefix
+
+    in_bin = (
+        "0" * (final_length - len(in_bin)) + in_bin
+    )  # pad x_bin with zeros as necessary
+    return in_bin
 
 
 def C_phi_XGateCNF(bits, CNF_pattern: list[str]):
