@@ -207,11 +207,8 @@ def _basis_state_encoding_two(s1: str, s2: str):
         if c1 != c2:
             differing_idx = i
 
-    if c1[i] == "1":
-        # swap
-        tmp = c1
-        c1 = c2
-        c2 = tmp
+    if s1[differing_idx] == "1":
+        (s1, s2) = (s2, s1)  # swap
 
     # now, c1[i] = "0" and c2[i] = "1"
 
@@ -289,7 +286,7 @@ def _make_pairs_of_nonzero_indices(domain_size: int, truth_table_string: str):
             singleton = None
 
     if singleton is not None:
-        pairs_of_nonzero_indices.append(singleton, singleton)
+        pairs_of_nonzero_indices.append((singleton, singleton))
 
     return pairs_of_nonzero_indices
 
