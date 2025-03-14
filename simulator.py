@@ -206,6 +206,7 @@ def _basis_state_encoding_two(s1: str, s2: str):
     for i, (c1, c2) in enumerate(zip(s1, s2)):
         if c1 != c2:
             differing_idx = i
+            break
 
     if s1[differing_idx] == "1":
         (s1, s2) = (s2, s1)  # swap
