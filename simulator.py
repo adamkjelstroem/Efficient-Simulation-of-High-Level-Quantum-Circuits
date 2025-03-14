@@ -273,6 +273,28 @@ def C_phi_RzGate(bits: list, theta, phi_truth_table_string: str):
     return DiagonalGate(bits, magic_state)
 
 
+def _make_pairs_of_nonzero_indices(domain_size: int, truth_table_string: str):
+    pairs_of_nonzero_indices = []
+    singleton = None
+    for i, val in enumerate(truth_table_string):
+        # phi(x_bin)=val
+        if val != "1":
+            continue
+
+        x_bin = _int_to_zero_prefixed_bin(i, domain_size)
+
+        if singleton is None:
+            singleton = x_bin
+        else:
+            pairs_of_nonzero_indices.append((singleton, x_bin))
+            singleton = None
+
+    if singleton is not None:
+        pairs_of_nonzero_indices.append(singleton, singleton)
+
+    return pairs_of_nonzero_indices
+
+
 def _int_to_zero_prefixed_bin(val: int, final_length: int):
     in_bin = bin(val)
     in_bin = in_bin[2:]  # trim away "0b" prefix
