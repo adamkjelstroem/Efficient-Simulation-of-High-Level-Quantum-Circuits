@@ -11,6 +11,6 @@
     "time_statevector_s": "OOM",
     "time_density_matrix_s": "OOM",
     "time_extended_stabilizer_s": "OOM",
-    "time_our_tool_s": 57.180431842803955,
-    "num_oracles": 6
+    "num_oracles": 6,
+    "time_our_tool_s": 22.045926809310913
 }
