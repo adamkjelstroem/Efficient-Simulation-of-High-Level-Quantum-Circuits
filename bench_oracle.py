@@ -252,16 +252,14 @@ def combined_benchmark_internal_format(
     # need 5 qubits per original benchmark: 5 for the inputs, 1 for the intermediate output
 
     # + 1 for the combined output
-    qubits = len(selected_benchmarks_truth_table_bin) * QUBITS_PER_ORIG_BENCH + 1
-
-    all_ancillary_qubits = [
-        6 * i + 6 for i in range(len(selected_benchmarks_truth_table_bin))
-    ]
+    qubits = len(selected_benchmarks_truth_table_bin) * (QUBITS_PER_ORIG_BENCH - 1) + 1
 
     circuit = []
-    circuit = circuit + [
-        HGate(i) for i in range(qubits - 1) if not i in all_ancillary_qubits
-    ]  # apply H to all input qubits, skipping all ancillary qubits
+
+    circuit.append(HGate(0))
+    for i in range(len(selected_benchmarks_truth_table_bin)):
+        circuit = circuit + [HGate(j + i * 5) for j in range(1, 5)]
+    # apply H to the input qubits
 
     offset = 0
     for truth_table_bin in selected_benchmarks_truth_table_bin:
@@ -275,9 +273,7 @@ def combined_benchmark_internal_format(
         )
         circuit.append(HGate(offset + 6))
 
-        offset += QUBITS_PER_ORIG_BENCH
-
-    circuit = circuit + CkXGate(all_ancillary_qubits)
+        offset += QUBITS_PER_ORIG_BENCH - 1
 
     return circuit, qubits
 
