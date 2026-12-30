@@ -62,7 +62,10 @@ def make_table(benchmark: str, table_format: str = "github") -> str:
         fastest = min((t for t in times if not isinstance(t, str)), default=None)
         rows.append(
             [result[c] for c in columns]
-            + [bold.format(format_time(t)) if t == fastest else format_time(t) for t in times]
+            + [
+                bold.format(format_time(t)) if t == fastest else format_time(t)
+                for t in times
+            ]
         )
     return tabulate(
         rows,

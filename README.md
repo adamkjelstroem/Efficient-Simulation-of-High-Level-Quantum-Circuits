@@ -137,7 +137,9 @@ python -m benchmarks table comparator --format latex
 - **TO** is a timeout. A method that reaches the time limit is not run on larger instances of
   the same benchmark; these are also marked TO, and listed under `not_run` in the JSON file.
   Our simulator also reports TO, without running, if the circuit rank exceeds $10^{10}$.
-- **OOM** means that Qiskit Aer needs more than 10 GB of memory.
+- **OOM** means that a method uses more than 10 GB of memory, or that Qiskit Aer estimates
+  that it would. For MPS, only the memory that is actually used counts, as its estimate is
+  a worst case that is often far too high.
 
 ## Structure
 

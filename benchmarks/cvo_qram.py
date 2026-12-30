@@ -8,7 +8,6 @@ from qiskit import QuantumCircuit
 from qiskit.circuit.library.standard_gates import UGate
 
 
-
 # page 7 of de Veras et al., 2022
 # generate a CVO-QRAM circuit given the specified data
 # The data must be normalized. Bit i of each key is stored in qubit i.

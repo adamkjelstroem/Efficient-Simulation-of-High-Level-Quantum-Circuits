@@ -1,7 +1,5 @@
 """Circuits that compare two numbers, each in a uniform superposition."""
 
-import math
-
 from qiskit import QuantumCircuit
 from qiskit.circuit.library import XGate
 
@@ -71,7 +69,6 @@ def gen_circuit(size):
     for j in range(size):
         circuit.h(B_reg[j])
 
-
     compare_circuit = comparator_circuit(A_reg, B_reg, output_register, eq_anc, circuit)
 
     circuit = circuit.compose(compare_circuit)
@@ -98,7 +95,10 @@ def comparator_circuit_high_level(x: list, y: list, target):
 
     size = len(x)
     for i in range(size):
-        psi_i = [InternalXGate(i), InternalXGate(2 * size)]  # x_i = 1, y_i = 0 and target = 1
+        psi_i = [
+            InternalXGate(i),
+            InternalXGate(2 * size),
+        ]  # x_i = 1, y_i = 0 and target = 1
         for j in range(size):
             if j < i:  # x_j = y_j
                 psi_i.append(HGate(j))

@@ -2,6 +2,8 @@
 
 import json
 import multiprocessing
+import signal
+import subprocess
 import time
 from pathlib import Path
 
@@ -20,7 +22,12 @@ TIMEOUT = "TO"
 OUT_OF_MEMORY = "OOM"
 UNSUPPORTED = "ERR"
 
-MAX_MEMORY_MB = 10000  # for the methods of Qiskit Aer
+MAX_MEMORY_MB = 10000
+
+# Qiskit Aer refuses to run circuits whose estimated memory exceeds a limit. For these
+# methods, the estimate is a worst case that can be off by many orders of magnitude, so we
+# disable it and limit the memory that is actually used instead.
+METHODS_WITH_INEXACT_MEMORY_ESTIMATE = ["matrix_product_state", "extended_stabilizer"]
 MAX_QUBITS = 5000  # Qiskit Aer requires a limit; this exceeds all benchmarks
 
 # circuits with a higher rank are not attempted, as they are far from finishing within
@@ -28,9 +35,7 @@ MAX_QUBITS = 5000  # Qiskit Aer requires a limit; this exceeds all benchmarks
 MAX_CIRCUIT_RANK = 10**10
 
 # Qiskit Aer lists "rz" as supported by this method, but fails with "invalid parameters"
-EXTENDED_STABILIZER_GATES = (
-    "ccx ccz cx cz h p s sdg swap sx sxdg t tdg x y z".split()
-)
+EXTENDED_STABILIZER_GATES = "ccx ccz cx cz h p s sdg swap sx sxdg t tdg x y z".split()
 
 
 # Computes a single amplitude of a circuit in the internal format
@@ -63,7 +68,9 @@ def _run_qiskit(circuit, method: str) -> tuple:
 def _aer_simulator(method: str):
     from qiskit_aer import AerSimulator
 
-    simulator = AerSimulator(method=method, max_memory_mb=MAX_MEMORY_MB)
+    is_inexact = method in METHODS_WITH_INEXACT_MEMORY_ESTIMATE
+    max_memory_mb = 2**62 // 2**20 if is_inexact else MAX_MEMORY_MB
+    simulator = AerSimulator(method=method, max_memory_mb=max_memory_mb)
     simulator.set_max_qubits(MAX_QUBITS)
     return simulator
 
@@ -91,7 +98,15 @@ def _child(connection, function, args):
         connection.send((OUT_OF_MEMORY if is_memory else UNSUPPORTED, message))
 
 
-# Runs a function in a separate process, which is stopped after the time limit.
+def _memory_mb(pid: int) -> float:
+    output = subprocess.run(
+        ["ps", "-o", "rss=", "-p", str(pid)], capture_output=True, text=True
+    ).stdout
+    return int(output or 0) / 1024
+
+
+# Runs a function in a separate process, which is stopped if it exceeds the time limit or
+# the memory limit. The memory usage is checked ten times per second.
 # The limit also covers starting the process and transpiling, the reported time does not.
 def run_with_timeout(function, args: tuple, timeout: float):
     context = multiprocessing.get_context("spawn")
@@ -100,11 +115,19 @@ def run_with_timeout(function, args: tuple, timeout: float):
     process.start()
     sender.close()
     try:
-        if not receiver.poll(timeout):
-            return TIMEOUT
+        deadline = time.monotonic() + timeout
+        while not receiver.poll(min(0.1, max(0, deadline - time.monotonic()))):
+            if time.monotonic() >= deadline:
+                return TIMEOUT
+            if _memory_mb(process.pid) > MAX_MEMORY_MB:
+                return OUT_OF_MEMORY
         status, value = receiver.recv()
     except EOFError:  # the process was killed
-        status, value = UNSUPPORTED, "the process ended unexpectedly"
+        process.join()
+        # the operating system kills processes when it runs out of memory
+        is_memory = process.exitcode == -signal.SIGKILL
+        status = OUT_OF_MEMORY if is_memory else UNSUPPORTED
+        value = f"the process ended with exit code {process.exitcode}"
     finally:
         process.kill()
         process.join()
