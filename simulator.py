@@ -24,128 +24,179 @@ from gates.cliffords import (
 from qiskit import QuantumCircuit as QiskitQC
 import re
 import math
+import cmath
 
 from multiprocessing import Pool
 
 RES_ERR = -200
 
 
+# matches e.g. "x", "cx", "ccx_o0", "c3rz", "mcx_4528014672" and "mcphase".
+# "_o<number>" is Qiskit's encoding of the control state; a plain numeric suffix is
+# added by the QASM exporter to keep names unique.
+_GATE_NAME = re.compile(
+    r"(?P<controls>mc|c\d+|c*)"
+    r"(?P<base>x|z|sdg|s|tdg|t|phase|p|u1|u2|u3|u|rz)"
+    r"(?:_o(?P<ctrl_state>\d+))?(?:_\d+)?"
+)
+
+# diagonal gates of the form diag(1, e^{i*angle}) with a fixed angle
+_FIXED_PHASES = {
+    "z": math.pi,
+    "s": math.pi / 2,
+    "sdg": -math.pi / 2,
+    "t": math.pi / 4,
+    "tdg": -math.pi / 4,
+}
+
+
 # convert from qiskit format to the internal format
+# the result is equal to the input up to global phase
 def from_qiskit(input: QiskitQC) -> tuple[list, int]:
-
     output = []
-    n = 0
     for el in input.data:
-        op_name = el.operation.name
-        indices = [x._index for x in el.qubits]
-        n = max(indices + [n])
-
-        if op_name == "cx":
-            control = indices[0]
-            target = indices[1]
-
-            output.append(CXGate(target, control))  # NOTE yes, it /should/ be flipped
-        elif op_name == "x":
-            output.append(XGate(indices[0]))
-        elif op_name == "h":
-            output.append(HGate(indices[0]))
-        elif (
-            re.match(r"c\d*rz", op_name) is not None
-            or op_name == "crz"
-            or op_name == "ccrz"
-            or op_name == "cz"
-            or op_name == "u1"
-        ):  # C^k Rz gate
-            output.append(CkRzGate(indices, el.operation.params[0]))
-        elif op_name == "u2":
-            output = output + _CkU(
-                indices,
-                el.operation.params[0],
-                el.operation.params[1],
-                0,
-            )
-        elif (
-            re.match(r"c\d*u", op_name) is not None
-            or op_name == "cu"
-            or op_name == "ccu"
-            or op_name == "u"
-            or op_name == "u3"
-        ):  # C^k U gate
-            # decompose C^k U into constituent parts
-            output = output + _CkU(
-                indices,
-                el.operation.params[0],
-                el.operation.params[1],
-                el.operation.params[2],
-            )
-        elif op_name == "p" or op_name == "rz":  # R_z(angle)
-            # NOTE these two are equivalent up to global phase, which is good enough for us
-            angle = el.operation.params[0]
-
-            # we prefer S gates, obviously
-            if angle == math.pi / 2:
-                output.append(SGate(indices[0]))
-            elif angle == math.pi:
-                output.append(SGate(indices[0]))
-                output.append(SGate(indices[0]))
-            elif angle == 3 * math.pi / 2:
-                output.append(SGate(indices[0]))
-                output.append(SGate(indices[0]))
-                output.append(SGate(indices[0]))
-            else:
-                output.append(CkRzGate(indices, angle))
-        elif op_name == "sx":  # sqrt(X) = HSH
-            output.append(HGate(indices[0]))
-            output.append(SGate(indices[0]))
-            output.append(HGate(indices[0]))
-        elif (
-            op_name == "ccx" or op_name.startswith("ccx_") or op_name.startswith("mcx_")
-        ):
-            # C^k X gate
-            # = H C^k Rz(pi) H
-            output.append(HGate(indices[-1]))
-            output.append(CkRzGate(indices, math.pi))
-            output.append(HGate(indices[-1]))
-        else:
-            # TODO extend to parse other gates as well
-            print("ERROR: instruction not recognized: ", op_name, el.operation, indices)
-
-    return output, n + 1
+        qubits = [input.find_bit(q).index for q in el.qubits]
+        output += _convert_operation(el.operation, qubits)
+    return output, input.num_qubits
 
 
-def _CkU(indices, alpha, beta, gamma):
+def _convert_operation(op, qubits: list) -> list:
+    if op.name in ("id", "barrier", "delay"):
+        return []
+    if op.name == "h":
+        return [HGate(qubits[0])]
+    if op.name == "y":  # Y = iXZ
+        return _phase(qubits, math.pi) + [XGate(qubits[0])]
+    if op.name == "sx":  # sqrt(X) = HSH
+        return to_X_gate_list(_phase(qubits, math.pi / 2), qubits[0])
+    if op.name == "sxdg":
+        return to_X_gate_list(_phase(qubits, -math.pi / 2), qubits[0])
+    if op.name == "swap":
+        a, b = qubits
+        return [CXGate(b, a), CXGate(a, b), CXGate(b, a)]
+
+    match = _GATE_NAME.fullmatch(op.name)
+    if match is not None and _control_count(match["controls"], qubits) == (
+        len(qubits) - 1
+    ):
+        return _convert_controlled_gate(op, match, qubits)
+
+    # not natively supported, so use the definition of the gate, if there is one
+    definition = getattr(op, "definition", None)
+    if definition is None:
+        raise NotImplementedError(f"unsupported instruction: {op.name}")
+
     output = []
-
-    if False:
-        # output.append(CkRzGate(indices, math.pi*.25))
-        # U3(θ,ϕ,λ)= P(ϕ+π) sqrt(X)  P(θ+π) sqrt(X) P(λ)
-
-        output.append(CkRzGate(indices, alpha + math.pi))
-
-        # sqrt X
-        output.append(HGate(indices[-1]))
-        output.append(SGate(indices[-1]))
-        output.append(HGate(indices[-1]))
-
-        output.append(CkRzGate(indices, beta + math.pi))
-
-        # sqrt X
-        output.append(HGate(indices[-1]))
-        output.append(SGate(indices[-1]))
-        output.append(HGate(indices[-1]))
-
-        output.append(CkRzGate(indices, gamma))
-    else:
-        if alpha != 0:  # CkRz(0) = I
-            output.append(CkRzGate(indices, alpha))
-        if beta != 0:
-            output.append(HGate(indices[-1]))
-            output.append(CkRzGate(indices, beta))
-            output.append(HGate(indices[-1]))
-        if gamma != 0:
-            output.append(CkRzGate(indices, gamma))
-
+    for el in definition.data:
+        inner = [qubits[definition.find_bit(q).index] for q in el.qubits]
+        output += _convert_operation(el.operation, inner)
     return output
+
+
+def _control_count(prefix: str, qubits: list) -> int:
+    if prefix == "mc":
+        return len(qubits) - 1
+    if prefix[1:].isdigit():
+        return int(prefix[1:])
+    return len(prefix)
+
+
+def _convert_controlled_gate(op, match, qubits: list) -> list:
+    controls, target = qubits[:-1], qubits[-1]
+    base = match["base"]
+    params = [float(p) for p in op.params]
+
+    if base == "x":
+        output = _controlled_x(controls, target)
+    elif base in _FIXED_PHASES:
+        output = _phase(qubits, _FIXED_PHASES[base])
+    elif base in ("p", "phase", "u1"):
+        output = _phase(qubits, params[0])
+    elif base == "rz":
+        output = _controlled_diagonal(controls, target, -params[0] / 2, params[0] / 2)
+    elif base == "u2":
+        output = _controlled_u(controls, target, math.pi / 2, *params)
+    else:  # u, u3. Qiskit's "cu" has a fourth parameter: a phase on the control
+        output = _controlled_u(controls, target, *params)
+
+    # bit i of ctrl_state is the value that control i must have; the default is all ones
+    ctrl_state = getattr(op, "ctrl_state", None)
+    if ctrl_state is None:
+        ctrl_state = match["ctrl_state"]
+    if ctrl_state is None:
+        return output
+    flips = [XGate(c) for i, c in enumerate(controls) if not int(ctrl_state) >> i & 1]
+    return flips + output + flips
+
+
+def _is_multiple(angle: float, unit: float) -> bool:
+    return math.isclose(angle / unit, round(angle / unit), abs_tol=1e-12)
+
+
+# multiplies the all-ones state on 'qubits' by e^{i*angle}
+# uses Clifford gates when possible, since these do not increase the circuit rank
+def _phase(qubits: list, angle: float) -> list:
+    if _is_multiple(angle, 2 * math.pi):
+        return []
+    if len(qubits) == 1 and _is_multiple(angle, math.pi / 2):
+        return [SGate(qubits[0])] * (round(angle / (math.pi / 2)) % 4)
+    if len(qubits) == 2 and _is_multiple(angle, math.pi):
+        control, target = qubits
+        return to_X_gate_list([CXGate(target, control)], target)
+    return [CkRzGate(qubits, angle)]
+
+
+def _controlled_x(controls: list, target: int) -> list:
+    if len(controls) == 0:
+        return [XGate(target)]
+    if len(controls) == 1:
+        return [CXGate(target, controls[0])]  # NOTE CXGate takes the target first
+    return CkXGate(controls + [target])
+
+
+# applies diag(e^{i*angle_0}, e^{i*angle_1}) to the target if all controls are 1
+def _controlled_diagonal(
+    controls: list, target: int, angle_0: float, angle_1: float
+) -> list:
+    if len(controls) == 0:  # angle_0 is a global phase
+        return _phase([target], angle_1 - angle_0)
+    if _is_multiple(angle_0, 2 * math.pi):
+        return _phase(controls + [target], angle_1)
+    if _is_multiple(angle_1 - angle_0, 2 * math.pi):
+        return _phase(controls, angle_0)
+
+    # a single diagonal gate with 3 terms, rather than two gates with 2 * 2 terms
+    bits = controls + [target]
+    scale = 2 ** (len(bits) / 2.0)
+    magic_state = [(1, _uniform_superposition(len(bits)))]
+    for target_value, angle in (("0", angle_0), ("1", angle_1)):
+        if not _is_multiple(angle, 2 * math.pi):
+            entry = _basis_state_encoding("1" * len(controls) + target_value)
+            magic_state.append(((cmath.exp(1j * angle) - 1) / scale, entry))
+    return [DiagonalGate(bits, magic_state)]
+
+
+# C^k U for U = e^{i*gamma} U(theta, phi, lam), in the convention of Qiskit's UGate:
+# U(theta, phi, lam) = e^{-i*theta/2} P(phi) S H P(theta) H S^dagger P(lam)
+# S and H need no controls, as they cancel when P(theta) is not applied.
+def _controlled_u(
+    controls: list,
+    target: int,
+    theta: float,
+    phi: float,
+    lam: float,
+    gamma: float = 0,
+) -> list:
+    qubits = controls + [target]
+    phase = gamma - theta / 2
+
+    output = _phase(qubits, lam)
+    rotation = _phase(qubits, theta)
+    if rotation:
+        output += _phase([target], -math.pi / 2)
+        output += to_X_gate_list(rotation, target)
+        output += _phase([target], math.pi / 2)
+    return output + _controlled_diagonal(controls, target, phase, phase + phi)
 
 
 # reconstruct state as vector. ATTN: runs in time 2^n
@@ -236,7 +287,6 @@ def CkRzGate(bits: list, theta):
 
     m2 = _basis_state_encoding("1" * len(bits))
     c2 = (math.cos(theta) + 1j * math.sin(theta) - 1) / (2 ** (len(bits) / 2.0))
-    # NOTE we might not need the scaling factor as we use projective measurements?
 
     # print("CkRz GATE angle=", theta, "c2=", c2)
 
@@ -259,13 +309,17 @@ def C_phi_RzGate(bits: list, theta, phi_truth_table_string: str):
         phi_domain_size, phi_truth_table_string
     )
 
+    # the magic states are normalized, so the scaling factor makes every nonzero entry
+    # (e^{i*theta} - 1) times an entry of the uniform superposition
+    c2 = (cmath.exp(1j * theta) - 1) / (2 ** (len(bits) / 2.0))
+
     for s1, s2 in pairs_of_nonzero_indices:
         m2 = _basis_state_encoding_two(
             s1 + "1", s2 + "1"
         )  # append with a "1" to handle target bit
-        c2 = (math.cos(theta) + 1j * math.sin(theta) - 1) / (2 * (len(bits) / 2.0))
-        magic_state.append((c2, m2))
-        # NOTE we might not need the scaling factor as we use projective measurements?
+        # a pair of distinct basis states has norm sqrt(2) before normalization
+        pair_norm = 1 if s1 == s2 else math.sqrt(2)
+        magic_state.append((c2 * pair_norm, m2))
 
     return DiagonalGate(bits, magic_state)
 
@@ -302,38 +356,41 @@ def _int_to_zero_prefixed_bin(val: int, final_length: int):
     return in_bin
 
 
+# C_varphi X gate where varphi(x) = 1 iff no block of x equals its pattern, i.e.
+# varphi is a CNF formula over disjoint variables with one clause per pattern.
+# By inclusion-exclusion, varphi is a signed sum over subsets of the patterns.
 def C_phi_XGateCNF(bits, CNF_pattern: list[str]):
-    c2 = (-1) / (2 * (len(bits) / 2.0))
-
     magic_state = [(1, _uniform_superposition(len(bits)))]
 
     # build magic state
     for combo in itertools.product([True, False], repeat=len(CNF_pattern)):
-        entry_in_magic_state = []
+        target_offset = len(bits) - 1
+        entry_in_magic_state = [XGate(target_offset)]
+        fixed_bits = 1  # bits that are not in superposition
         offset = 0
-        for i, is_included in enumerate(combo):
-            if is_included:
-                for j in range(len(CNF_pattern[i])):
-                    if CNF_pattern[i][j] != "1":
-                        entry_in_magic_state.append(XGate(offset + j))
-            else:
-                for j in range(len(CNF_pattern[i])):
+        for pattern, is_included in zip(CNF_pattern, combo):
+            for j, value in enumerate(pattern):
+                if not is_included:
                     entry_in_magic_state.append(HGate(offset + j))
+                elif value == "1":
+                    entry_in_magic_state.append(XGate(offset + j))
 
-            offset += len(CNF_pattern[i])
+            if is_included:
+                fixed_bits += len(pattern)
+            offset += len(pattern)
 
-        magic_state.append((c2, entry_in_magic_state))
+        # -2 = e^{i*pi} - 1
+        coefficient = -2 * (-1) ** sum(combo) / (2 ** (fixed_bits / 2.0))
+        magic_state.append((coefficient, entry_in_magic_state))
 
-    return to_X_gate(
-        DiagonalGate(bits, magic_state),
-        bits[-1],
-    ) + [
-        XGate(bits[-1]),
-    ]
+    return to_X_gate(DiagonalGate(bits, magic_state), bits[-1])
 
 
 def C_phi_XGateSingleTrueEntry(bits: list, placement_of_one: str):
-    c2 = (-1) / (2 * (len(bits) / 2.0))
+    if len(placement_of_one) != len(bits) - 1:
+        raise ValueError("placement_of_one needs one entry per control bit")
+
+    c2 = -2 / (2 ** (len(bits) / 2.0))  # -2 = e^{i*pi} - 1
 
     magic_state = [
         (1, _uniform_superposition(len(bits))),
@@ -347,11 +404,11 @@ def C_phi_XGateSingleTrueEntry(bits: list, placement_of_one: str):
 
 
 def to_X_gate(Z_gate, target_bit):
-    return [
-        HGate(target_bit),
-        Z_gate,
-        HGate(target_bit),
-    ]
+    return to_X_gate_list([Z_gate], target_bit)
+
+
+def to_X_gate_list(Z_gates: list, target_bit):
+    return [HGate(target_bit)] + Z_gates + [HGate(target_bit)]
 
 
 def C_phi_XGate(bits: list, phi_truth_table_string: str):
@@ -396,7 +453,7 @@ def construct_diagonalGate(
 
     # forced measurement of magic state bits
     for o in range(len(targets)):
-        gates.append(forced_measurement(0 + n, 0))
+        gates.append(forced_measurement(o + n, 0))
 
     return CompositeCliffordGate(gates, name="diagonal")
 
@@ -457,6 +514,9 @@ def _simulate_single_decomposition(
             )
             # print("Diagonal gate:",diagGate)
             state = state | diagGate
+
+            # each forced measurement scales the state by 1/sqrt(2); undo this
+            state.phase *= 2 ** (len(target_qubits) / 2.0)
 
             diagonal_gate_idx += 1
         elif str(gate).startswith("X"):
