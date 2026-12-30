@@ -12,7 +12,7 @@ authors = [{ name = "Adam Husted Kjelstrøm" }]
 dependencies = ["numpy>=2.0", "qiskit>=2.0"]
 
 [project.optional-dependencies]
-benchmarks = ["qiskit-aer>=0.17", "tabulate>=0.9"]
+benchmarks = ["qiskit-aer>=0.17", "tabulate>=0.9", "matplotlib>=3.8"]
 test = ["pytest>=8.0"]
 
 [tool.setuptools.packages.find]

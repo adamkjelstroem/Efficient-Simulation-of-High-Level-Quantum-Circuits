@@ -1,0 +1,15 @@
+{
+    "oracles": 1,
+    "truth_tables": [
+        "0001000100011110"
+    ],
+    "timeout_s": 120.0,
+    "times_s": {
+        "ours": 0.0012776660732924938,
+        "statevector": 0.0012746669817715883,
+        "density_matrix": 0.0016620419919490814,
+        "extended_stabilizer": 0.16322037507779896,
+        "matrix_product_state": 0.0015411670319736004
+    },
+    "not_run": []
+}

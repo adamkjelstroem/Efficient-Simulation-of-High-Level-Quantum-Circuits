@@ -1,0 +1,13 @@
+{
+    "truth_table_hex": "8000",
+    "truth_table": "0000000000000001",
+    "timeout_s": 120.0,
+    "times_s": {
+        "ours": 0.0008166669867932796,
+        "statevector": 0.0010323750320822,
+        "density_matrix": 0.0014446249697357416,
+        "extended_stabilizer": 0.18301833281293511,
+        "matrix_product_state": 0.0013741669245064259
+    },
+    "not_run": []
+}

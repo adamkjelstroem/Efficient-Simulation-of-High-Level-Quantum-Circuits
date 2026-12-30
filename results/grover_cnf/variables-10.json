@@ -1,0 +1,13 @@
+{
+    "variables": 10,
+    "iterations": 3,
+    "timeout_s": 120.0,
+    "times_s": {
+        "ours": 15.107661582995206,
+        "statevector": 0.004041374893859029,
+        "density_matrix": "TO",
+        "matrix_product_state": 0.03775704209692776,
+        "extended_stabilizer": "OOM"
+    },
+    "not_run": []
+}

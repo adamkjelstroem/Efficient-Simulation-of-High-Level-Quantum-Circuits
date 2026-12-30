@@ -62,7 +62,8 @@ def _run_qiskit(circuit, method: str) -> tuple:
     if result.success:
         return "ok", seconds
     status = f"{result.status} {[r.status for r in result.results]}"
-    return (OUT_OF_MEMORY if "memory" in status.lower() else UNSUPPORTED), status
+    is_memory = "memory" in status.lower() or "bad_alloc" in status
+    return (OUT_OF_MEMORY if is_memory else UNSUPPORTED), status
 
 
 def _aer_simulator(method: str):

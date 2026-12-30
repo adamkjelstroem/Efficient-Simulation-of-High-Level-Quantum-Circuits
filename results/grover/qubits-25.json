@@ -1,0 +1,13 @@
+{
+    "qubits": 25,
+    "iterations": 5,
+    "timeout_s": 120.0,
+    "times_s": {
+        "ours": 9.593668624991551,
+        "statevector": 3.070800250163302,
+        "density_matrix": "OOM",
+        "matrix_product_state": "TO",
+        "extended_stabilizer": "OOM"
+    },
+    "not_run": []
+}

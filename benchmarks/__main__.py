@@ -20,6 +20,10 @@ def write_environment():
     path.write_text(json.dumps(environment, indent=4) + "\n")
 
 
+def _benchmark_names(args) -> list[str]:
+    return list(BENCHMARKS) if "all" in args.benchmarks else args.benchmarks
+
+
 def main():
     parser = argparse.ArgumentParser(prog="python -m benchmarks")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -33,18 +37,22 @@ def main():
     table.add_argument("benchmarks", nargs="+", choices=[*BENCHMARKS, "all"])
     table.add_argument("--format", default="github", help="e.g. github or latex")
 
-    args = parser.parse_args()
-    names = list(BENCHMARKS) if "all" in args.benchmarks else args.benchmarks
+    commands.add_parser("plot", help="plot the stored results to results/plot.png")
 
-    if args.command == "run":
+    args = parser.parse_args()
+    if args.command == "plot":
+        from benchmarks.plot import make_plot
+
+        make_plot()
+    elif args.command == "run":
         write_environment()
-        for name in names:
+        for name in _benchmark_names(args):
             print(name, flush=True)
             BENCHMARKS[name](args.timeout, args.max_size)
     else:
         from benchmarks.tables import make_table
 
-        for name in names:
+        for name in _benchmark_names(args):
             print(f"\n{name}\n\n{make_table(name, args.format)}")
 
 

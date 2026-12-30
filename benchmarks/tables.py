@@ -43,7 +43,9 @@ def format_time(time) -> str:
     else:
         unit, seconds = "hrs", 3600
     value = time / seconds
-    return f"{value:.2g} {unit}" if value < 10 else f"{value:.0f} {unit}"
+    if value >= 10:
+        return f"{value:.0f} {unit}"
+    return f"{value:.1f} {unit}" if value >= 1 else f"{value:.2g} {unit}"
 
 
 # 'table_format' is a format of tabulate, such as "github" or "latex"

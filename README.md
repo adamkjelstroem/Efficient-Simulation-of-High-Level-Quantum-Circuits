@@ -24,6 +24,30 @@ Up to a polynomial factor, the running time is therefore the *circuit rank*, whi
 product of the number of terms of the gates. It is exponential in the number of non-Clifford gates, but polynomial
 in the number of qubits.
 
+## Results
+
+![Running times on the comparator and Grover benchmarks](results/plot.png)
+
+The largest instances that finish within 2 minutes, for our simulator and for the best of
+four methods of Qiskit Aer:
+
+| Benchmark | Ours | Qiskit Aer |
+|---|---|---|
+| Comparing two numbers | 19 bits in 33 ms (largest tested) | 10 bits in 1.7 minutes |
+| Grover search, 5 iterations | 200 qubits in 1.4 minutes | 25 qubits in 3.1 seconds |
+| Grover search on a CNF formula, 3 iterations | 75 variables in 1.7 minutes | 20 variables in 1.2 seconds |
+| Chain of oracles | 7 oracles in 1.4 minutes | 5 oracles in 3.0 seconds |
+| State preparation, 1 nonzero amplitude | 1,000 bits in 588 ms (largest tested) | 200 bits in 2.6 seconds |
+| State preparation, 4 nonzero amplitudes | 50 bits in 1.9 minutes | 50 bits in 745 ms |
+
+The simulator is suited for circuits with many qubits and few high-level gates. On small
+circuits, state vector simulation is usually faster, and circuits with many non-Clifford
+gates are out of reach, as the running time is exponential in their number.
+
+The two sides compute different things, a single amplitude and a single sample, and each
+time is from a single run on an Apple M3 Pro. See [what is measured](#what-is-measured) for
+the details, and `python -m benchmarks table all` for all results.
+
 ## Installation
 
 Python 3.10 or later is required.
@@ -103,18 +127,19 @@ rm -r results
 python -m benchmarks run all --timeout 120
 ```
 
-An interrupted run continues where it stopped. For a quick check, run a single
+This takes a few hours, and an interrupted run continues where it stopped. For a quick check, run a single
 benchmark on small instances:
 
 ```bash
 python -m benchmarks run comparator --max-size 4 --timeout 10
 ```
 
-To print the results as tables, in Markdown or LaTeX:
+To print the results as tables, in Markdown or LaTeX, and to generate the plot:
 
 ```bash
 python -m benchmarks table all
 python -m benchmarks table comparator --format latex
+python -m benchmarks plot
 ```
 
 | Benchmark | Circuits |

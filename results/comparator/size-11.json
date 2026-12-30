@@ -1,0 +1,17 @@
+{
+    "size": 11,
+    "timeout_s": 120.0,
+    "times_s": {
+        "ours_direct": 0.014113874873146415,
+        "ours": "TO",
+        "ours_transpiled": "TO",
+        "statevector": "OOM",
+        "density_matrix": "OOM",
+        "matrix_product_state": "TO",
+        "extended_stabilizer": "OOM"
+    },
+    "not_run": [
+        "ours",
+        "ours_transpiled"
+    ]
+}

@@ -1,0 +1,16 @@
+{
+    "bits": 20,
+    "entries": 1,
+    "timeout_s": 120.0,
+    "times_s": {
+        "ours": 0.009992334060370922,
+        "ours_transpiled": "TO",
+        "statevector": 0.9065642920322716,
+        "density_matrix": "OOM",
+        "matrix_product_state": 0.013673000037670135,
+        "extended_stabilizer": "OOM"
+    },
+    "not_run": [
+        "ours_transpiled"
+    ]
+}

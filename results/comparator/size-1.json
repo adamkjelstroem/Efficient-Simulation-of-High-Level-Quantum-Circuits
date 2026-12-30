@@ -1,0 +1,14 @@
+{
+    "size": 1,
+    "timeout_s": 120.0,
+    "times_s": {
+        "ours_direct": 0.0005775000900030136,
+        "ours": 0.0005223748739808798,
+        "ours_transpiled": 0.034243375062942505,
+        "statevector": 0.0007378750015050173,
+        "density_matrix": 0.0007525831460952759,
+        "extended_stabilizer": 0.024440750014036894,
+        "matrix_product_state": 0.0011684589553624392
+    },
+    "not_run": []
+}
