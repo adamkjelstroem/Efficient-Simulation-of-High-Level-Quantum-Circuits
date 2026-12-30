@@ -7,7 +7,7 @@
         "ours_transpiled": "TO",
         "statevector": 0.09886475000530481,
         "density_matrix": "OOM",
-        "matrix_product_state": 0.22931191697716713,
+        "matrix_product_state": 0.22490691696293652,
         "extended_stabilizer": "OOM"
     },
     "not_run": [

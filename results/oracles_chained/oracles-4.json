@@ -11,7 +11,7 @@
         "ours": 0.330165124963969,
         "statevector": 0.5751274169888347,
         "density_matrix": "OOM",
-        "matrix_product_state": 0.012114583980292082,
+        "matrix_product_state": 0.012245625024661422,
         "extended_stabilizer": "OOM"
     },
     "not_run": []

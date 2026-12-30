@@ -33,12 +33,12 @@ four methods of Qiskit Aer:
 
 | Benchmark | Ours | Qiskit Aer |
 |---|---|---|
-| Comparing two numbers | 19 bits in 33 ms (largest tested) | 10 bits in 1.7 minutes |
+| Comparing two numbers | 19 bits in 33 ms (largest tested) | 10 bits in 1.5 minutes |
 | Grover search, 5 iterations | 200 qubits in 1.4 minutes | 25 qubits in 3.1 seconds |
 | Grover search on a CNF formula, 3 iterations | 75 variables in 1.7 minutes | 20 variables in 1.2 seconds |
-| Chain of oracles | 7 oracles in 1.4 minutes | 5 oracles in 3.0 seconds |
-| State preparation, 1 nonzero amplitude | 1,000 bits in 588 ms (largest tested) | 200 bits in 2.6 seconds |
-| State preparation, 4 nonzero amplitudes | 50 bits in 1.9 minutes | 50 bits in 745 ms |
+| Chain of oracles | 7 oracles in 1.4 minutes | 5 oracles in 2.8 seconds |
+| State preparation, 1 nonzero amplitude | 1,000 bits in 588 ms (largest tested) | 200 bits in 2.5 seconds |
+| State preparation, 4 nonzero amplitudes | 50 bits in 1.9 minutes | 50 bits in 685 ms |
 
 The simulator is suited for circuits with many qubits and few high-level gates. On small
 circuits, state vector simulation is usually faster, and circuits with many non-Clifford

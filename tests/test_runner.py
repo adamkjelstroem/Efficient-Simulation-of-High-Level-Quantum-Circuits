@@ -2,6 +2,9 @@
 
 import time
 
+import pytest
+from qiskit import QuantumCircuit
+
 from benchmarks import runner
 
 
@@ -35,3 +38,12 @@ def test_memory_limit(monkeypatch):
 
 def test_errors_are_reported():
     assert runner.run_with_timeout(_fail, (), 30) == runner.UNSUPPORTED
+
+
+@pytest.mark.parametrize("method", runner.QISKIT_METHODS)
+def test_qiskit_methods_run(method):
+    circuit = QuantumCircuit(3)
+    circuit.h([0, 1])
+    circuit.ccx(0, 1, 2)
+    circuit.p(0.3, 2)
+    assert isinstance(runner.run_qiskit(circuit, method, 60), float)

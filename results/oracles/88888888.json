@@ -7,7 +7,7 @@
         "statevector": 0.0008533340878784657,
         "density_matrix": 0.0010610409080982208,
         "extended_stabilizer": 0.05487583298236132,
-        "matrix_product_state": 0.0010385417845100164
+        "matrix_product_state": 0.0009767080191522837
     },
     "not_run": []
 }

@@ -6,7 +6,7 @@
         "ours": 21.59882408287376,
         "statevector": 0.0475705829448998,
         "density_matrix": "TO",
-        "matrix_product_state": 0.7324294159188867,
+        "matrix_product_state": 0.7366468750406057,
         "extended_stabilizer": "OOM"
     },
     "not_run": [

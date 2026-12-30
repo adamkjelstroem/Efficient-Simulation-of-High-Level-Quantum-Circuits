@@ -60,6 +60,8 @@ def _run_qiskit(circuit, method: str) -> tuple:
     result = simulator.run(circuit, shots=1).result()
     seconds = time.perf_counter() - start
     if result.success:
+        if sum(result.get_counts().values()) != 1:
+            return UNSUPPORTED, "no outcome was sampled"
         return "ok", seconds
     status = f"{result.status} {[r.status for r in result.results]}"
     is_memory = "memory" in status.lower() or "bad_alloc" in status
@@ -71,7 +73,11 @@ def _aer_simulator(method: str):
 
     is_inexact = method in METHODS_WITH_INEXACT_MEMORY_ESTIMATE
     max_memory_mb = 2**62 // 2**20 if is_inexact else MAX_MEMORY_MB
-    simulator = AerSimulator(method=method, max_memory_mb=max_memory_mb)
+    # NOTE without max_parallel_shots, the number of shots that fit in a large memory limit
+    # overflows, and Qiskit Aer reports success without running any
+    simulator = AerSimulator(
+        method=method, max_memory_mb=max_memory_mb, max_parallel_shots=1
+    )
     simulator.set_max_qubits(MAX_QUBITS)
     return simulator
 
