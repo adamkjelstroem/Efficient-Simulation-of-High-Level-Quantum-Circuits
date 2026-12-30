@@ -1,6 +1,6 @@
 from qiskit import QuantumCircuit, QuantumRegister
 from qiskit.circuit.library import XGate
-import numpy as np
+import math
 import os
 import qiskit.qasm2 as qasm
 
@@ -50,6 +50,7 @@ def comparator_circuit(
 
 
 # size is the size of each bit string to compare
+# the circuit computes B > A, where the last qubit of each register is the highest bit
 def gen_circuit(size):
 
     A_reg = [j for j in range(size)]
@@ -79,6 +80,9 @@ def gen_circuit(size):
 # x, y are the lists of bits encoding x,y.
 # target is a bit s.t. after computation, target=x >_lex y
 # NOTE: the lex. highest bit is the first bit in x, y respectively
+#
+# x > y iff there is an i such that x_i = 1, y_i = 0 and x_j = y_j for all j < i.
+# These events are disjoint, so the magic state needs one stabilizer state per i.
 def comparator_circuit_high_level(x: list, y: list, target):
     from gates.cliffords import (
         CXGate,
@@ -97,20 +101,30 @@ def comparator_circuit_high_level(x: list, y: list, target):
 
     magic_state = [(c, psi_)]
 
-    for i in range(len(x)):
-        psi_i = []
-        for j in range(len(x)):
-            if j < i:
+    size = len(x)
+    for i in range(size):
+        psi_i = [XGate(i), XGate(2 * size)]  # x_i = 1, y_i = 0 and target = 1
+        for j in range(size):
+            if j < i:  # x_j = y_j
                 psi_i.append(HGate(j))
-                psi_i.append(CXGate(j + len(x), j))
-            elif j == i:
-                psi_i.append(XGate(i))
-            else:
+                psi_i.append(CXGate(j + size, j))
+            elif j > i:  # x_j and y_j are free
                 psi_i.append(HGate(j))
-        c_i = 1  # TODO work out this constant
+                psi_i.append(HGate(j + size))
+
+        # psi_i is uniform over a 2^-(i + 3) fraction of the basis states, on which the
+        # phase is flipped: -2 = e^{i*pi} - 1
+        c_i = -2 / (2 ** ((i + 3) / 2.0))
         magic_state.append((c_i, psi_i))
 
     return [HGate(i) for i in bits_for_diagonal_gate] + [
         DiagonalGate(bits_for_diagonal_gate, magic_state),
         HGate(target),
     ]
+
+
+# the same computation as gen_circuit, on the same registers but without ancillas
+def gen_circuit_high_level(size):
+    a = list(range(size))
+    b = [i + size for i in a]
+    return comparator_circuit_high_level(b[::-1], a[::-1], 2 * size)

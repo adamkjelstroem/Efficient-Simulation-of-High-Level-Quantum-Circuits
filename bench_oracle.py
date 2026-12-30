@@ -1,175 +1,153 @@
+from dataclasses import dataclass
+import math
+import os
+import random
+import re
+
+import numpy as np
 from qiskit import QuantumCircuit
+from qiskit.quantum_info import Operator
+
 from run_experiment import (
     run_qiskit_methods_and_store_in_res,
     load_res,
     store_res,
     run_our_method_on_internal_format_and_store_in_res,
 )
-from simulator import C_phi_RzGate, CkXGate
+from simulator import C_phi_XGate
 from simulator import HGate
-import math
-import os
-import random
+
+# The circuits are from https://github.com/gmeuli/stg-benchmark, which should be cloned
+# into the folder stg_benchmarks.
 
 
-# generate circuits of the form H^{otimes 5} C_\varphi X
-# for different choices of varphi: {0,1}^5 \arrow {0,1}
+# a circuit that maps |x>|t>|0> to |x>|t + varphi(x)>|0>, where the last register holds
+# the ancillas, i.e. all qubits that are neither inputs nor the target
+@dataclass
+class Oracle:
+    circuit: QuantumCircuit
+    inputs: list[int]
+    target: int
+
+    @property
+    def ancillas(self) -> list[int]:
+        used = self.inputs + [self.target]
+        return [q for q in range(self.circuit.num_qubits) if q not in used]
+
+    # The truth table of varphi, where the first input is the highest bit of the index.
+    # NOTE we read it off the circuit rather than the file name, since most low-qubit
+    # circuits compute a different function than the one in their file name.
+    def truth_table(self) -> str:
+        unitary = Operator(self.circuit).data
+        table = ""
+        for x in range(2 ** len(self.inputs)):
+            x_bits = format(x, f"0{len(self.inputs)}b")
+            column = sum(1 << q for q, bit in zip(self.inputs, x_bits) if bit == "1")
+            row = int(np.argmax(abs(unitary[:, column])))
+            flipped = column ^ (1 << self.target)
+            if row not in (column, flipped) or not np.isclose(
+                abs(unitary[row, column]), 1
+            ):
+                raise ValueError("the circuit is not an oracle")
+            table += "1" if row == flipped else "0"
+        return table
 
 
-# fn_bitcount: number of bits in the input domain
-# truth_table_string: truth table encoded as a bit-string
-def gen_circuit_internal_format(fn_bitcnt: int, truth_table_string: str):
-    n = fn_bitcnt + 1  # 1 target bit
-    circuit = []
-
-    circuit = circuit + [HGate(i) for i in range(fn_bitcnt)]
-    circuit.append(C_phi_RzGate([i for i in range(n)], math.pi, truth_table_string))
-    # circuit = circuit + [HGate(i) for i in range(fn_bitcnt)]
-
-    return circuit
+# matches a gate, e.g. "Adjoint ApplyAnd(controls[1], controls[0], anc[0]);"
+_QS_GATE = re.compile(r"\s*(Adjoint )?(ApplyAnd|CNOT|X|Z|S|T|H)\s*\(([^)]*)\)\s*;\s*")
+_QS_QUBIT = re.compile(r"(controls|anc|qs)\[(\d+)\]|target")
 
 
-# Parse files from the /stg_benchmarks folder
-# in the .qs file format into the qiskit format
-def parse_dot_qs_file_to_qiskit(file_path):
-    qs = None
-
+# Parse files from the /stg_benchmarks folder in the .qs file format
+def parse_dot_qs_file(file_path: str) -> Oracle:
     with open(file_path) as f:
         lines = f.readlines()
 
-        ancillas = 0
-        qubits = 6  # fixed for these circuits (5 inputs, 1 output)
+    # a truth table over n inputs has 2^n bits, i.e. 2^n / 4 hex digits
+    input_count = int(math.log2(4 * len(file_path_to_truth_table_hex(file_path))))
+    allocated = re.search(r"using\s*\(\s*\w+\s*=\s*Qubit\[(\d+)\]", "".join(lines))
+    allocated = int(allocated[1]) if allocated is not None else 0
 
-        # parse for number of ancillas
-        for line in lines:
-            if "using" in line:
-                ancillas = int(line.split("[")[1].split("]")[0])
+    if "LowQubit" in os.path.basename(file_path):
+        # all qubits are in a single register, with the target first
+        target = 0
+        inputs = list(range(1, input_count + 1))
+        circuit = QuantumCircuit(allocated)
+    else:
+        inputs = list(range(input_count))
+        target = input_count
+        circuit = QuantumCircuit(input_count + 1 + allocated)
 
-            if "LowQubit():" in line:  # handles the "low-qubit" benchmarks
-                qubits = 0
+    def qubit_index(match):
+        if match[0] == "target":
+            return target
+        offset = input_count + 1 if match[1] == "anc" else 0
+        return offset + int(match[2])
 
-        qs = QuantumCircuit(qubits + ancillas)
+    for line in lines:
+        match = _QS_GATE.fullmatch(line)
+        if match is None:
+            if line.strip().endswith(");"):
+                raise ValueError(f"unsupported gate: {line.strip()}")
+            continue
 
-        # parse lines
-        for line in lines:
-            is_CCX = "ApplyAnd" in line
-            is_CX = "CNOT" in line
-            is_X = "X" in line
+        is_adjoint, name = match[1] is not None, match[2]
+        qubits = [qubit_index(m) for m in _QS_QUBIT.finditer(match[3])]
+        if name == "ApplyAnd":
+            circuit.ccx(*qubits)
+        elif name == "CNOT":
+            circuit.cx(*qubits)
+        elif is_adjoint and name in ("S", "T"):
+            getattr(circuit, name.lower() + "dg")(*qubits)
+        else:  # X, Z and H are their own adjoints
+            getattr(circuit, name.lower())(*qubits)
 
-            is_adjoint = "Adjoint " in line
-            is_T = "T " in line
-            is_S = "S " in line
-            is_H = "H " in line
-
-            is_gate = is_CCX or is_CX or is_X or is_T or is_S or is_H
-
-            if is_gate:
-                # parse a gate
-                params_parsed = []
-                params_string = line.split("(")[1].split(")")[0]
-                for param in params_string.split(","):
-                    if "target" in param:
-                        qubit_index = qubits - 1
-                    else:
-                        qubit_index = int(param.split("[")[1].split("]")[0])
-                    is_ancilla = "anc" in param
-                    params_parsed.append(qubit_index + (qubits if is_ancilla else 0))
-
-                if is_CCX:
-                    qs.ccx(params_parsed[0], params_parsed[1], params_parsed[2])
-                if is_CX:
-                    qs.cx(params_parsed[0], params_parsed[1])
-                if is_X:
-                    qs.x(params_parsed[0])
-                if is_T:
-                    qs.t(params_parsed[0])
-                    if is_adjoint:
-                        qs.s(params_parsed[0])
-                        qs.s(params_parsed[0])
-                        qs.s(params_parsed[0])
-                if is_S:
-                    qs.s(params_parsed[0])
-                    if is_adjoint:
-                        qs.s(params_parsed[0])
-                        qs.s(params_parsed[0])
-                if is_H:
-                    qs.h(params_parsed[0])
-    return qs
+    return Oracle(circuit, inputs, target)
 
 
-def compose_several_qiskit_circuits_chained(circuits: list[QuantumCircuit]):
-    total_qubits = sum(c.num_qubits for c in circuits) + 1 - len(circuits)
+# Chain oracles, such that the output of each oracle is the first input of the next one.
+# Returns the qubits (inputs + [target]) of each oracle, and the total number of qubits.
+def chained_layout(input_counts: list[int]) -> tuple[list[list[int]], int]:
+    layout = []
+    qubits = 1
+    for input_count in input_counts:
+        layout.append([qubits - 1 + i for i in range(input_count + 1)])
+        qubits += input_count
+    return layout, qubits
 
-    combined_circuit = QuantumCircuit(total_qubits)
 
-    # Apply H to input qubits
-    offset = 0
-    for j, circuit in enumerate(circuits):
-        # apply H to the first 5 qubits
-        for i in range(5):
-            if j != 0 and i == 0:
-                # only the first gets 5, all others get 4 (the last one is wired as an input from the previous one)
-                continue
-            combined_circuit.h(i + offset)
+# the inputs that are not the output of an earlier oracle start in a uniform superposition
+def _superposition_qubits(layout: list[list[int]]) -> list[int]:
+    return [q for i, qubits in enumerate(layout) for q in qubits[min(i, 1) : -1]]
 
-        offset += circuit.num_qubits - 1
 
-    # insert the circuits
-    offset = 0
-    for circuit in circuits:
-        new_qubits = [offset + i for i in range(circuit.num_qubits)]
-        combined_circuit.compose(
-            circuit,
-            qubits=new_qubits,
+# the chained benchmark in the qiskit format. The ancillas of all oracles are placed last
+def chained_oracles_as_qiskit(oracles: list[Oracle]) -> QuantumCircuit:
+    layout, qubits = chained_layout([len(o.inputs) for o in oracles])
+    circuit = QuantumCircuit(qubits + sum(len(o.ancillas) for o in oracles))
+    circuit.h(_superposition_qubits(layout))
+
+    next_ancilla = qubits
+    for oracle, oracle_qubits in zip(oracles, layout):
+        placement = dict(zip(oracle.inputs + [oracle.target], oracle_qubits))
+        for ancilla in oracle.ancillas:
+            placement[ancilla] = next_ancilla
+            next_ancilla += 1
+        circuit.compose(
+            oracle.circuit,
+            qubits=[placement[q] for q in range(oracle.circuit.num_qubits)],
             inplace=True,
         )
-
-        offset += circuit.num_qubits - 1
-
-    return combined_circuit
+    return circuit
 
 
-def compose_several_qiskit_circuits(circuits: list[QuantumCircuit]):
-    total_qubits = sum(c.num_qubits for c in circuits) + 1
-    # NOTE the +1 is for the output bit of the composition
-
-    combined_circuit = QuantumCircuit(total_qubits)
-
-    # Apply H to input qubits
-    offset = 0
-    for circuit in circuits:
-        # apply H to the first 5 qubits
-        for i in range(5):
-            combined_circuit.h(i + offset)
-
-        offset += circuit.num_qubits
-
-    # insert the circuits
-    offset = 0
-    for circuit in circuits:
-        new_qubits = [offset + i for i in range(circuit.num_qubits)]
-        combined_circuit.compose(
-            circuit,
-            qubits=new_qubits,
-            inplace=True,
-        )
-
-        offset += circuit.num_qubits
-
-    offset = 0
-    target_qubits = []
-    for circuit in circuits:
-
-        # NOTE this line works for the "low-qubits" benchmarks
-        target_qubits.append(circuit.num_qubits + offset - 1)
-
-        # TODO this line works for the "low-tcount" benchmarks
-        # target_qubits.append(offset + 5)  # the target qubit is the 6th (+5)
-        offset += circuit.num_qubits
-
-    combined_circuit.mcx(target_qubits, combined_circuit.num_qubits - 1)
-
-    return combined_circuit
+# the chained benchmark in the internal format, which needs no ancillas
+def chained_oracles_internal_format(truth_tables: list[str]) -> tuple[list, int]:
+    layout, qubits = chained_layout([int(math.log2(len(t))) for t in truth_tables])
+    circuit = [HGate(q) for q in _superposition_qubits(layout)]
+    for truth_table, oracle_qubits in zip(truth_tables, layout):
+        circuit += C_phi_XGate(oracle_qubits, truth_table)
+    return circuit, qubits
 
 
 def list_all_benchmark_file_paths_low_tcount() -> list[str]:
@@ -193,6 +171,10 @@ def list_all_benchmarks_in_folder(folder_path: str) -> list[str]:
     return sorted(res)
 
 
+def file_path_to_truth_table_hex(file_path: str) -> str:
+    return re.search(r"Function([0-9a-f]+)Low", os.path.basename(file_path))[1]
+
+
 def run_combined_benchmarks():
     all_benchmark_file_paths = list_all_benchmark_file_paths_low_qubits()
 
@@ -201,20 +183,13 @@ def run_combined_benchmarks():
             number_of_benchmarks_to_combine
         )  # fixed seed as a function of number_of_benchmarks_to_combine
 
-        selected_file_paths = random.sample(
-            all_benchmark_file_paths, number_of_benchmarks_to_combine
-        )
-
-        selected_circuits = [
-            parse_dot_qs_file_to_qiskit(file_path) for file_path in selected_file_paths
+        selected_oracles = [
+            parse_dot_qs_file(file_path)
+            for file_path in random.sample(
+                all_benchmark_file_paths, number_of_benchmarks_to_combine
+            )
         ]
-
-        selected_benchmarks_truth_table_bin = [
-            file_path_to_truth_table_bin_and_hex_string(c)[0]
-            for c in selected_file_paths
-        ]
-
-        composed_circuit = compose_several_qiskit_circuits_chained(selected_circuits)
+        truth_tables = [oracle.truth_table() for oracle in selected_oracles]
 
         result_path = (
             "results_oracle_combined/" + str(number_of_benchmarks_to_combine) + ".json"
@@ -222,78 +197,32 @@ def run_combined_benchmarks():
         res = load_res(
             result_path,
             {
-                "selected_benchmarks_truth_table_bin": selected_benchmarks_truth_table_bin,
+                "selected_benchmarks_truth_table_bin": truth_tables,
                 "num_oracles": number_of_benchmarks_to_combine,
             },
         )
 
         print("results so far:", res)
 
-        res = run_qiskit_methods_and_store_in_res(composed_circuit, res)
-
-        internal_format, internal_qubit_count = combined_benchmark_internal_format(
-            selected_benchmarks_truth_table_bin
+        res = run_qiskit_methods_and_store_in_res(
+            chained_oracles_as_qiskit(selected_oracles), res
         )
 
         store_res(result_path, res, should_print=True)
 
         res = run_our_method_on_internal_format_and_store_in_res(
-            internal_format, internal_qubit_count, res
+            *chained_oracles_internal_format(truth_tables), res
         )
 
         store_res(result_path, res, should_print=True)
 
 
-# produce the combined benchmark.
-def combined_benchmark_internal_format(
-    selected_benchmarks_truth_table_bin: list[str],
-) -> tuple[list, int]:
-    QUBITS_PER_ORIG_BENCH = 6
-    # need 5 qubits per original benchmark: 5 for the inputs, 1 for the intermediate output
-
-    # + 1 for the combined output
-    qubits = len(selected_benchmarks_truth_table_bin) * (QUBITS_PER_ORIG_BENCH - 1) + 1
-
-    circuit = []
-
-    circuit.append(HGate(0))
-    for i in range(len(selected_benchmarks_truth_table_bin)):
-        circuit = circuit + [HGate(j + i * 5) for j in range(1, 5)]
-    # apply H to the input qubits
-
-    offset = 0
-    for truth_table_bin in selected_benchmarks_truth_table_bin:
-        circuit.append(HGate(offset + 6))
-        circuit.append(
-            C_phi_RzGate(
-                [offset + i for i in range(QUBITS_PER_ORIG_BENCH)],
-                math.pi,
-                truth_table_bin,
-            )
-        )
-        circuit.append(HGate(offset + 6))
-
-        offset += QUBITS_PER_ORIG_BENCH - 1
-
-    return circuit, qubits
-
-
-def file_path_to_truth_table_bin_and_hex_string(file_path: str) -> tuple[str, str]:
-    filename = file_path.split("/")[-1]
-    fn_truth_table_hex = (
-        filename.split("Function")[1].split("LowTCount")[0].split("LowQubit")[0]
-    )
-    fn_truth_table_int = int(fn_truth_table_hex, 16)
-    fn_truth_table_bin = bin(fn_truth_table_int)[2:]
-    return fn_truth_table_bin, fn_truth_table_hex
-
-
+# a single oracle is a chain of length 1
 def run_all_benchmarks():
     for file_path in list_all_benchmark_file_paths_low_tcount():
-        fn_truth_table_bin, fn_truth_table_hex = (
-            file_path_to_truth_table_bin_and_hex_string(file_path)
-        )
-        print(fn_truth_table_bin)
+        fn_truth_table_hex = file_path_to_truth_table_hex(file_path)
+        oracle = parse_dot_qs_file(file_path)
+        truth_table = oracle.truth_table()
 
         res_file_path = "results_oracle/" + str(fn_truth_table_hex) + ".json"
 
@@ -301,20 +230,21 @@ def run_all_benchmarks():
             res_file_path,
             {
                 "truth_table_hex": fn_truth_table_hex,
-                "truth_table_bin": fn_truth_table_bin,
+                "truth_table_bin": truth_table,
             },
         )
 
         res = run_our_method_on_internal_format_and_store_in_res(
-            gen_circuit_internal_format(5, fn_truth_table_bin), 6, res
+            *chained_oracles_internal_format([truth_table]), res
         )
 
-        qiskit_circ = parse_dot_qs_file_to_qiskit(file_path)
-
-        res = run_qiskit_methods_and_store_in_res(qiskit_circ, res)
+        res = run_qiskit_methods_and_store_in_res(
+            chained_oracles_as_qiskit([oracle]), res
+        )
 
         store_res(res_file_path, res, should_print=True)
 
 
-# run_all_benchmarks()
-run_combined_benchmarks()
+if __name__ == "__main__":
+    # run_all_benchmarks()
+    run_combined_benchmarks()

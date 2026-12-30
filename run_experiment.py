@@ -227,12 +227,10 @@ def benchmarks_comparator():
         key_high_level = "high_level_s"
 
         if key_high_level not in res:
-            from gen_comparator_benchmarks import comparator_circuit_high_level
+            from gen_comparator_benchmarks import gen_circuit_high_level
 
             timing_result = timer_for_our_tool_internal_format(
-                comparator_circuit_high_level(
-                    [i for i in range(size)], [i + size for i in range(size)], size * 2
-                ),
+                gen_circuit_high_level(size),
                 size * 2 + 1,
             )
             res[key_high_level] = timing_result

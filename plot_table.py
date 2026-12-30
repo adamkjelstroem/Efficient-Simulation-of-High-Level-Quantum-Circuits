@@ -20,6 +20,10 @@ def get_results(folder_path, metadata, result_data, format_metadata=[]):
         with open(file_path) as f:
             row = json.load(f)
 
+        # older results use a different key for the time of our tool
+        if "our_time_s" in row:
+            row.setdefault(KEY_TIME_OUR_TOOL_SECONDS, row["our_time_s"])
+
         row_data = [row.get(k, "?") for k in metadata]
         row_results = [row.get(k, "?") for k in result_data]
 
@@ -139,7 +143,7 @@ def plot_full_oracle():
         "results_oracle",
         ["truth_table_hex"],
         [
-            "our_time_s",
+            KEY_TIME_OUR_TOOL_SECONDS,
             "time_matrix_product_state_s",
             "time_statevector_s",
             "time_density_matrix_s",

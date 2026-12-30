@@ -8,13 +8,12 @@ from run_experiment import (
     store_res,
     run_our_method_on_internal_format_and_store_in_res,
 )
-from simulator import C_phi_XGate, CkXGate, C_phi_XGateSingleTrueEntry, C_phi_XGateCNF
+from simulator import C_phi_XGateSingleTrueEntry, C_phi_XGateCNF
 from simulator import HGate, XGate
-from simulator import simulate
-import math
-import time
-import os
-import json
+
+
+# The diffusion step is the same for all circuits below: up to global phase, it flips the
+# sign of the uniform superposition, using that the target qubit is in the state ket{-}.
 
 
 def gen_grover_circuit_internal_format(fn_bitcnt: int, true_entry: str, repetitions):
@@ -34,14 +33,16 @@ def gen_grover_circuit_internal_format(fn_bitcnt: int, true_entry: str, repetiti
 
         circuit = circuit + [HGate(i) for i in range(fn_bitcnt)]
 
-        circuit = circuit + CkXGate([i for i in range(n)])
+        circuit = circuit + C_phi_XGateSingleTrueEntry(
+            [i for i in range(n)], "0" * fn_bitcnt
+        )
 
         circuit = circuit + [HGate(i) for i in range(fn_bitcnt)]
 
     return circuit
 
 
-def gen_grover_as_qiskit(fn_bitcnt: int, repetitions):
+def gen_grover_as_qiskit(fn_bitcnt: int, true_entry: str, repetitions):
     n = fn_bitcnt + 1
     qs = QuantumCircuit(fn_bitcnt + 1)
     qs.x(n - 1)
@@ -50,12 +51,16 @@ def gen_grover_as_qiskit(fn_bitcnt: int, repetitions):
         qs.h(i)
 
     for _ in range(repetitions):
-        qs.append(MCXGate(fn_bitcnt, ctrl_state=0), [i for i in range(fn_bitcnt + 1)])
+        # NOTE Qiskit puts the control state of the first qubit last
+        qs.append(
+            MCXGate(fn_bitcnt, ctrl_state=true_entry[::-1]),
+            [i for i in range(fn_bitcnt + 1)],
+        )
 
         for i in range(fn_bitcnt):
             qs.h(i)
 
-        qs.append(MCXGate(fn_bitcnt), [i for i in range(fn_bitcnt + 1)])
+        qs.append(MCXGate(fn_bitcnt, ctrl_state=0), [i for i in range(fn_bitcnt + 1)])
 
         for i in range(fn_bitcnt):
             qs.h(i)
@@ -79,7 +84,9 @@ def gen_grover_CNF_circuit_internal_format(repetitions, CNF_instance: list[str])
 
         circuit = circuit + [HGate(i) for i in range(fn_bitcnt)]
 
-        circuit = circuit + CkXGate([i for i in range(n)])
+        circuit = circuit + C_phi_XGateSingleTrueEntry(
+            [i for i in range(n)], "0" * fn_bitcnt
+        )
 
         circuit = circuit + [HGate(i) for i in range(fn_bitcnt)]
 
@@ -137,7 +144,9 @@ def gen_grover_CNF_circuit_as_qiskit(repetitions, CNF_instance: list[str]):
         for i in range(fn_bitcnt):
             qs.h(i)
 
-        qs.mcx([i for i in range(fn_bitcnt)], target)
+        qs.append(
+            MCXGate(fn_bitcnt, ctrl_state=0), [i for i in range(fn_bitcnt)] + [target]
+        )
 
         for i in range(fn_bitcnt):
             qs.h(i)
@@ -152,6 +161,7 @@ def run_all_benchmarks_basic():
     for benchmark_size in BENCH_SIZES:
         print("BENCHMARK SIZE: ", benchmark_size)
         repetitions = 5
+        true_entry = "1" * (benchmark_size - 1)  # the last qubit is the target
 
         res_file_path = "results_grover/" + str(benchmark_size) + ".json"
         res = load_res(res_file_path, {"size": benchmark_size})
@@ -159,14 +169,16 @@ def run_all_benchmarks_basic():
         res = run_our_method_on_internal_format_and_store_in_res(
             gen_grover_circuit_internal_format(
                 benchmark_size - 1,
-                "1" * benchmark_size,
+                true_entry,
                 repetitions,
             ),
             benchmark_size,
             res,
         )
 
-        qiskit_circ = gen_grover_as_qiskit(benchmark_size - 1, repetitions)
+        qiskit_circ = gen_grover_as_qiskit(
+            benchmark_size - 1, true_entry, repetitions
+        )
 
         res = run_qiskit_methods_and_store_in_res(qiskit_circ, res)
 
@@ -206,7 +218,7 @@ def run_all_benchmarks_CNF():
             repetitions, cnf_instance
         )
         res = run_our_method_on_internal_format_and_store_in_res(
-            instance_internal_format, benchmark_size, res
+            instance_internal_format, benchmark_size + 1, res  # +1 for the target
         )
 
         qiskit_circ = gen_grover_CNF_circuit_as_qiskit(repetitions, cnf_instance)
@@ -216,5 +228,6 @@ def run_all_benchmarks_CNF():
         store_res(res_file_path, res, should_print=True)
 
 
-# run_all_benchmarks_basic()
-run_all_benchmarks_CNF()
+if __name__ == "__main__":
+    # run_all_benchmarks_basic()
+    run_all_benchmarks_CNF()

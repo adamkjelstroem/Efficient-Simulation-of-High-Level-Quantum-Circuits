@@ -1,8 +1,8 @@
-import numpy as np
+import cmath
+import math
+
 from qiskit import QuantumCircuit
 from qiskit.circuit.library.standard_gates import UGate
-
-from qclib.util import _compute_matrix_angles
 
 import qiskit.qasm2 as qasm
 
@@ -12,7 +12,15 @@ import os
 
 # page 7 of de Veras et al., 2022
 # generate a CVO-QRAM circuit given the specified data
+# The data must be normalized. Bit i of each key is stored in qubit i.
 def cvoqram(data: dict):
+    if not math.isclose(sum(abs(v) ** 2 for v in data.values()), 1, abs_tol=1e-9):
+        raise ValueError("the data should be normalized")
+
+    # The controls only test for ones, so loading a pattern would also affect any pattern
+    # already loaded that contains it. Loading by increasing Hamming weight avoids this.
+    data = dict(sorted(data.items(), key=lambda item: item[0].count("1")))
+
     bits = len([k for k in data][0])
 
     circuit = QuantumCircuit(bits + 1)  # 1 aux fixed to 1
@@ -21,17 +29,12 @@ def cvoqram(data: dict):
 
     circuit.x(aux_eq_1)  # set the aux bit to 1
 
-    items_left = len(data.items())
-
     old_k = "0" * bits  # optimization to help avoid sub-circuits like CX CX = I
 
-    lambda_k = 1
+    weights = [abs(v) ** 2 for v in data.values()]
 
-    for k, v in data.items():
+    for entry_idx, (k, v) in enumerate(data.items()):
 
-        norm = v.real**2 + v.imag**2  # |v|^2
-
-        items_left -= 1
         changed_indexes = [i for i, (c, c_2) in enumerate(zip(k, old_k)) if c != c_2]
         one_indexes = [i for i, c in enumerate(k) if c == "1"]
         old_k = k
@@ -40,16 +43,12 @@ def cvoqram(data: dict):
         for i in changed_indexes:
             circuit.cx(aux_eq_1, i)
 
-        alpha, beta, phi = _compute_matrix_angles(v, lambda_k)
-
-        lambda_k = lambda_k - norm
-        if lambda_k < 0:
-            print("err:", lambda_k)  # it's ok if it's within machine eps of 0
-            lambda_k = 0
-
-        # alpha = 2*math.acos(math.sqrt(lambda_k))
-        # beta = -cmath.phase(v)
-        # phi = -beta
+        # rotate the aux bit such that the loaded pattern gets amplitude v
+        # and the aux bit keeps the weight of the patterns that are left
+        weight_left = sum(weights[entry_idx + 1 :])
+        alpha = 2 * math.atan2(abs(v), math.sqrt(weight_left))
+        phi = cmath.phase(-v)
+        beta = -phi
 
         CkU = UGate(alpha, beta, phi)
         if ones != 0:
@@ -77,10 +76,13 @@ def generate_dictionary(bits, entries):
 
     # random.seed(2) # fixed seed
 
-    return {k: random_complex() for k in generate_unique_bit_strings(entries, bits)}
+    data = {k: random_complex() for k in generate_unique_bit_strings(entries, bits)}
+    total = math.sqrt(sum(abs(v) ** 2 for v in data.values()))
+    return {k: v / total for k, v in data.items()}
 
 
 def generate_CVO_QRAM_benchmarks():
+    os.makedirs("benchmarks_CVO_QRAM", exist_ok=True)
     for qubits in [5, 10, 20, 50, 100, 200, 500, 1000]:  # TODO 1000
         for entries in [1, 2, 3, 4]:
             circuit = cvoqram(generate_dictionary(qubits, entries))
