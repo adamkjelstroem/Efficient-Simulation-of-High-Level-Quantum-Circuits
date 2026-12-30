@@ -1,8 +1,0 @@
-{
-    "truth_table_hex": "a8808880",
-    "our_time_s": 0.0025742053985595703,
-    "time_matrix_product_state_s": 0.001068115234375,
-    "time_statevector_s": 0.0007503032684326172,
-    "time_density_matrix_s": 0.11911296844482422,
-    "time_extended_stabilizer_s": 1.57535982131958
-}

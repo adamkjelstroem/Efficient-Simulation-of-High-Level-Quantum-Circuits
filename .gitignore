@@ -1,7 +1,9 @@
-
-/experiment/benchmarks
-/benchmarks
-/benchmarks_comparator
 .DS_Store
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+build/
+
+# the STG benchmark suite, see README.md
 /stg_benchmarks
-/benchmarks_CVO_QRAM

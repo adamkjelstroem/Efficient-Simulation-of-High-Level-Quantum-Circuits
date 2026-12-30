@@ -6,12 +6,12 @@ import random
 
 import numpy as np
 import pytest
+import qiskit.qasm2 as qasm
 from qiskit import QuantumCircuit
 from qiskit.circuit.library import RZGate, UGate, XGate
 from qiskit.quantum_info import Statevector
 
-import qiskit.qasm2 as qasm
-import simulator
+import hlqsim
 
 
 def bitstrings(n):
@@ -19,7 +19,7 @@ def bitstrings(n):
 
 
 def simulate_all(circuit, n):
-    return np.array([simulator.simulate(circuit, list(b)) for b in bitstrings(n)])
+    return np.array([hlqsim.simulate(circuit, list(b)) for b in bitstrings(n)])
 
 
 def statevector(circuit):
@@ -34,7 +34,7 @@ def assert_equal_up_to_global_phase(actual, expected):
 
 
 def check(circuit):
-    internal, n = simulator.from_qiskit(circuit)
+    internal, n = hlqsim.from_qiskit(circuit)
     assert n == circuit.num_qubits
     assert_equal_up_to_global_phase(simulate_all(internal, n), statevector(circuit))
 
@@ -133,7 +133,7 @@ def test_unsupported_instruction_raises():
     circuit = QuantumCircuit(1)
     circuit.reset(0)
     with pytest.raises(NotImplementedError):
-        simulator.from_qiskit(circuit)
+        hlqsim.from_qiskit(circuit)
 
 
 # the state after applying C_phi X to a uniform superposition over the inputs, with
@@ -149,7 +149,7 @@ def check_oracle(oracle_gates, inputs, phi):
         [row[::-1] if phi(x) else row for x, row in zip(bitstrings(inputs), before)]
     ).flatten()
 
-    circuit = simulator.from_qiskit(prepare)[0] + oracle_gates
+    circuit = hlqsim.from_qiskit(prepare)[0] + oracle_gates
     assert_equal_up_to_global_phase(simulate_all(circuit, n), expected)
 
 
@@ -159,7 +159,7 @@ def check_oracle(oracle_gates, inputs, phi):
 def test_truth_table_oracle(truth_table):
     inputs = int(math.log2(len(truth_table)))
     check_oracle(
-        simulator.C_phi_XGate(list(range(inputs + 1)), truth_table),
+        hlqsim.C_phi_XGate(list(range(inputs + 1)), truth_table),
         inputs,
         lambda x: truth_table[int("".join(map(str, x)), 2)] == "1",
     )
@@ -168,7 +168,7 @@ def test_truth_table_oracle(truth_table):
 @pytest.mark.parametrize("entry", ["000", "010", "111"])
 def test_single_true_entry_oracle(entry):
     check_oracle(
-        simulator.C_phi_XGateSingleTrueEntry([0, 1, 2, 3], entry),
+        hlqsim.C_phi_XGateSingleTrueEntry([0, 1, 2, 3], entry),
         3,
         lambda x: "".join(map(str, x)) == entry,
     )
@@ -176,7 +176,7 @@ def test_single_true_entry_oracle(entry):
 
 def test_single_true_entry_oracle_rejects_wrong_length():
     with pytest.raises(ValueError):
-        simulator.C_phi_XGateSingleTrueEntry([0, 1, 2], "111")
+        hlqsim.C_phi_XGateSingleTrueEntry([0, 1, 2], "111")
 
 
 @pytest.mark.parametrize("patterns", [["01"], ["0", "1"], ["01", "1"], ["0", "1", "0"]])
@@ -188,17 +188,21 @@ def test_cnf_oracle(patterns):
         blocks = ["".join(next(bits) for _ in p) for p in patterns]
         return all(block != p for block, p in zip(blocks, patterns))
 
-    check_oracle(
-        simulator.C_phi_XGateCNF(list(range(inputs + 1)), patterns), inputs, phi
-    )
+    check_oracle(hlqsim.C_phi_XGateCNF(list(range(inputs + 1)), patterns), inputs, phi)
 
 
 # amplitudes of circuits on many qubits must not underflow
 def test_large_gates():
     n = 600
     ones = "1" * (n - 1)
-    circuit = [simulator.XGate(i) for i in range(n - 1)]
+    circuit = [hlqsim.XGate(i) for i in range(n - 1)]
     for _ in range(3):
-        circuit += simulator.CkXGate(list(range(n)))
-    assert simulator.simulate(circuit, ones + "1") == pytest.approx(1)
-    assert simulator.simulate(circuit, ones + "0") == pytest.approx(0, abs=1e-8)
+        circuit += hlqsim.CkXGate(list(range(n)))
+    assert hlqsim.simulate(circuit, ones + "1") == pytest.approx(1)
+    assert hlqsim.simulate(circuit, ones + "0") == pytest.approx(0, abs=1e-8)
+
+
+def test_timeout():
+    circuit = hlqsim.CkXGate([0, 1, 2]) * 20
+    with pytest.raises(TimeoutError):
+        hlqsim.simulate(circuit, "000", timeout=0.1)

@@ -12,11 +12,8 @@ from test_simulator import (
     statevector,
 )
 
-import bench_grover
-import bench_oracle
-import gen_comparator_benchmarks as comparator
-import gen_CVO_QRAM_benchmarks as cvo_qram
-import simulator
+import hlqsim
+from benchmarks import comparator, cvo_qram, grover, oracles
 
 
 # the state vector on the first n qubits, given that all other qubits end in |0>
@@ -74,11 +71,11 @@ def test_cvo_qram_rejects_unnormalized_data():
 def test_grover(entry, repetitions):
     bits = len(entry)
     state = simulate_all(
-        bench_grover.gen_grover_circuit_internal_format(bits, entry, repetitions),
+        grover.gen_grover_circuit_internal_format(bits, entry, repetitions),
         bits + 1,
     )
     assert_equal_up_to_global_phase(
-        state, statevector(bench_grover.gen_grover_as_qiskit(bits, entry, repetitions))
+        state, statevector(grover.gen_grover_as_qiskit(bits, entry, repetitions))
     )
 
     # the textbook success probability
@@ -91,10 +88,8 @@ def test_grover(entry, repetitions):
 @pytest.mark.parametrize("repetitions", [1, 2])
 def test_grover_cnf(patterns, repetitions):
     bits = sum(map(len, patterns))
-    internal = bench_grover.gen_grover_CNF_circuit_internal_format(
-        repetitions, patterns
-    )
-    qiskit = bench_grover.gen_grover_CNF_circuit_as_qiskit(repetitions, patterns)
+    internal = grover.gen_grover_CNF_circuit_internal_format(repetitions, patterns)
+    qiskit = grover.gen_grover_CNF_circuit_as_qiskit(repetitions, patterns)
 
     # the target is the last qubit, after the ancillas
     state = statevector(qiskit).reshape(2**bits, -1, 2)
@@ -141,7 +136,7 @@ XOR_LOW_QUBIT = """
 
 
 @pytest.fixture
-def oracles(tmp_path):
+def parsed_oracles(tmp_path):
     result = []
     for name, content in (
         ("Function8000LowTCount.qs", AND_LOW_TCOUNT),
@@ -149,13 +144,13 @@ def oracles(tmp_path):
     ):
         path = tmp_path / name
         path.write_text(content)
-        result.append(bench_oracle.parse_dot_qs_file(str(path)))
+        result.append(oracles.parse_dot_qs_file(str(path)))
     return result
 
 
-def test_parse_qs(oracles):
+def test_parse_qs(parsed_oracles):
     inputs = bitstrings(4)
-    nand, xnor = [oracle.truth_table() for oracle in oracles]
+    nand, xnor = [oracle.truth_table() for oracle in parsed_oracles]
     assert nand == "".join(str(1 - int(all(x))) for x in inputs)
     assert xnor == "".join(str(1 - (x[0] ^ x[3])) for x in inputs)
 
@@ -164,21 +159,21 @@ def test_parse_qs_rejects_unknown_gates(tmp_path):
     path = tmp_path / "Function8000LowQubit.qs"
     path.write_text("using (qs = Qubit[5])\nRx (qs[0]);\n")
     with pytest.raises(ValueError):
-        bench_oracle.parse_dot_qs_file(str(path))
+        oracles.parse_dot_qs_file(str(path))
 
 
-def test_chained_oracles(oracles):
-    selected = [oracles[1], oracles[0]]  # two different input/target layouts
-    internal, n = bench_oracle.chained_oracles_internal_format(
+def test_chained_oracles(parsed_oracles):
+    selected = parsed_oracles[::-1]  # two different input/target layouts
+    internal, n = oracles.chained_oracles_internal_format(
         [oracle.truth_table() for oracle in selected]
     )
     assert n == 9
     expected = statevector_without_ancillas(
-        bench_oracle.chained_oracles_as_qiskit(selected), n
+        oracles.chained_oracles_as_qiskit(selected), n
     )
     # simulating all 2^9 amplitudes is slow, so compare a sample
     rng = random.Random(0)
     sample = rng.sample(np.flatnonzero(abs(expected) > 1e-8).tolist(), 12)
     sample += rng.sample(np.flatnonzero(abs(expected) < 1e-8).tolist(), 4)
-    actual = [simulator.simulate(internal, format(i, f"0{n}b")) for i in sample]
+    actual = [hlqsim.simulate(internal, format(i, f"0{n}b")) for i in sample]
     np.testing.assert_allclose(actual, expected[sample], atol=1e-8)

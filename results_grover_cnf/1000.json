@@ -1,9 +1,0 @@
-{
-    "size": 1000,
-    "repetitions": 3,
-    "time_matrix_product_state_s": "TO",
-    "time_statevector_s": "OOM",
-    "time_density_matrix_s": "OOM",
-    "time_extended_stabilizer_s": "OOM",
-    "our_time_s": 2845.209494113922
-}

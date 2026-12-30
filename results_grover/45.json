@@ -1,8 +1,0 @@
-{
-    "size": 45,
-    "our_time_s": 17.980920791625977,
-    "time_matrix_product_state_s": 100.74130916595459,
-    "time_statevector_s": "OOM",
-    "time_density_matrix_s": "OOM",
-    "time_extended_stabilizer_s": "OOM"
-}
