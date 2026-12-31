@@ -2,13 +2,13 @@
     "size": 5,
     "timeout_s": 120.0,
     "times_s": {
-        "ours_direct": 0.003144624875858426,
-        "ours": 14.864031667122617,
-        "ours_transpiled": "TO",
-        "statevector": 0.004295416176319122,
         "density_matrix": "OOM",
+        "extended_stabilizer": "OOM",
         "matrix_product_state": 0.011964707868173718,
-        "extended_stabilizer": "OOM"
+        "ours": 1.2310283340048045,
+        "ours_direct": 0.0003150419797748327,
+        "ours_transpiled": "TO",
+        "statevector": 0.004295416176319122
     },
     "not_run": [
         "ours_transpiled"

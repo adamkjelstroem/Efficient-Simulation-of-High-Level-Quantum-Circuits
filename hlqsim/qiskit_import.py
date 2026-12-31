@@ -6,7 +6,7 @@ import re
 from qiskit import QuantumCircuit
 
 from hlqsim.diagonal_gates import CkRzGate, CkXGate, conjugate_by_h, controlled_diagonal
-from hlqsim.stabilizer.gates import CXGate, HGate, SGate, XGate
+from hlqsim.gates import CXGate, HGate, SGate, XGate
 
 # matches e.g. "x", "cx", "ccx_o0", "c3rz", "mcx_4528014672" and "mcphase".
 # "_o<number>" is Qiskit's encoding of the control state; a plain numeric suffix is
@@ -50,7 +50,7 @@ def _convert_operation(op, qubits: list) -> list:
         return conjugate_by_h(_phase(qubits, -math.pi / 2), qubits[0])
     if op.name == "swap":
         a, b = qubits
-        return [CXGate(b, a), CXGate(a, b), CXGate(b, a)]
+        return [CXGate(a, b), CXGate(b, a), CXGate(a, b)]
 
     match = _GATE_NAME.fullmatch(op.name)
     if match is not None and _control_count(match["controls"], qubits) == (
@@ -119,7 +119,7 @@ def _phase(qubits: list, angle: float) -> list:
         return [SGate(qubits[0])] * (round(angle / (math.pi / 2)) % 4)
     if len(qubits) == 2 and _is_multiple(angle, math.pi):
         control, target = qubits
-        return conjugate_by_h([CXGate(target, control)], target)
+        return conjugate_by_h([CXGate(control, target)], target)
     return [CkRzGate(qubits, angle)]
 
 
@@ -127,7 +127,7 @@ def _controlled_x(controls: list, target: int) -> list:
     if len(controls) == 0:
         return [XGate(target)]
     if len(controls) == 1:
-        return [CXGate(target, controls[0])]  # NOTE CXGate takes the target first
+        return [CXGate(controls[0], target)]
     return CkXGate(controls + [target])
 
 

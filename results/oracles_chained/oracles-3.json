@@ -7,11 +7,11 @@
     ],
     "timeout_s": 120.0,
     "times_s": {
-        "ours": 0.06314229196868837,
-        "statevector": 0.05742483283393085,
         "density_matrix": "OOM",
+        "extended_stabilizer": "OOM",
         "matrix_product_state": 0.013328250031918287,
-        "extended_stabilizer": "OOM"
+        "ours": 0.005573667120188475,
+        "statevector": 0.05742483283393085
     },
     "not_run": []
 }

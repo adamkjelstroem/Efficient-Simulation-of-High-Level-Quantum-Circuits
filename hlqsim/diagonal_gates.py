@@ -14,7 +14,7 @@ import itertools
 import math
 from dataclasses import dataclass
 
-from hlqsim.stabilizer.gates import CXGate, HGate, XGate
+from hlqsim.gates import CXGate, HGate, XGate
 
 
 @dataclass
@@ -62,7 +62,7 @@ def _basis_state_encoding_two(s1: str, s2: str):
             continue
 
         if c1 != c2:
-            circuit.append(CXGate(i, differing_idx))
+            circuit.append(CXGate(differing_idx, i))
 
         if c1 == "1":
             circuit.append(XGate(i))

@@ -18,7 +18,7 @@ stabilizer decompositions of [Bravyi et al., 2019](https://arxiv.org/abs/1808.00
    for a phase gate with any number of controls, and $m + 1$ terms for a comparison of two
    $m$-bit numbers.
 3. The amplitude is a sum over all ways to pick one term per gate. Each summand is a
-   Clifford computation, which takes polynomial time.
+   Clifford computation, which takes polynomial time. It is done exactly, with integers only.
 
 Up to a polynomial factor, the running time is therefore the *circuit rank*, which is the
 product of the number of terms of the gates. It is exponential in the number of non-Clifford gates, but polynomial
@@ -33,15 +33,15 @@ four methods of Qiskit Aer:
 
 | Benchmark | Ours | Qiskit Aer |
 |---|---|---|
-| Comparing two numbers | 19 bits in 33 ms (largest tested) | 10 bits in 1.5 minutes |
-| Grover search, 5 iterations | 200 qubits in 1.4 minutes | 25 qubits in 3.1 seconds |
-| Grover search on a CNF formula, 3 iterations | 75 variables in 1.7 minutes | 20 variables in 1.2 seconds |
-| Chain of oracles | 7 oracles in 1.4 minutes | 5 oracles in 2.8 seconds |
-| State preparation, 1 nonzero amplitude | 1,000 bits in 588 ms (largest tested) | 200 bits in 2.5 seconds |
-| State preparation, 4 nonzero amplitudes | 50 bits in 1.9 minutes | 50 bits in 685 ms |
+| Comparing two numbers | 19 bits in 4.1 ms (largest tested) | 10 bits in 1.5 minutes |
+| Grover search, 5 iterations | 1,000 qubits in 56 seconds (largest tested) | 25 qubits in 3.1 seconds |
+| Grover search on a CNF formula, 3 iterations | 500 variables in 1.5 minutes | 20 variables in 1.2 seconds |
+| Chain of oracles | 9 oracles in 1.5 minutes | 5 oracles in 2.8 seconds |
+| State preparation, 1 nonzero amplitude | 1,000 bits in 26 ms (largest tested) | 200 bits in 2.5 seconds |
+| State preparation, 4 nonzero amplitudes | 500 bits in 1.5 minutes | 50 bits in 685 ms |
 
 The simulator is suited for circuits with many qubits and few high-level gates. On small
-circuits, state vector simulation is usually faster, and circuits with many non-Clifford
+circuits, state vector simulation is often faster, and circuits with many non-Clifford
 gates are out of reach, as the running time is exponential in their number.
 
 The two sides compute different things, a single amplitude and a single sample, and each
@@ -106,7 +106,7 @@ python -m pytest
 ```
 
 The tests compare the simulator to exact state vectors on small circuits, for each supported
-gate and for random circuits. They also check that the benchmark circuits compute what they
+gate and for random circuits, and check stabilizer states after every gate. They also check that the benchmark circuits compute what they
 should, and that our circuits agree with the Qiskit circuits they are compared to.
 
 ## Reproducing the results
@@ -173,7 +173,8 @@ hlqsim/               the simulator
   simulator.py          amplitudes by summing over stabilizer states
   diagonal_gates.py     gates and the decompositions of their magic states
   qiskit_import.py      conversion from Qiskit circuits
-  stabilizer/           stabilizer states in CH form, derived from or1426/pscs
+  gates.py              Clifford gates
+  stabilizer_state.py   stabilizer states as quadratic form expansions
 benchmarks/           benchmark circuits, runner and tables
 results/              stored results
 tests/                comparisons to exact state vectors
@@ -181,9 +182,13 @@ tests/                comparisons to exact state vectors
 
 ## Credits
 
-- `hlqsim/stabilizer/` is derived from [or1426/pscs](https://github.com/or1426/pscs) by
-  Reardon-Smith (2020), an implementation of the CH form of
-  [Bravyi et al., 2019](https://arxiv.org/abs/1808.00128). See
-  [the changes](hlqsim/stabilizer/README.md).
+- Simulation by stabilizer decompositions is due to
+  [Bravyi et al., 2019](https://arxiv.org/abs/1808.00128).
+- Stabilizer states are represented by quadratic form expansions, as studied by
+  [de Beaudrap and Herbert, 2022](https://doi.org/10.22331/q-2022-09-15-803).
 - The oracle circuits are from the
   [STG benchmark suite](https://github.com/gmeuli/stg-benchmark) by Meuli et al.
+
+## License
+
+This project is available under the [MIT License](LICENSE).

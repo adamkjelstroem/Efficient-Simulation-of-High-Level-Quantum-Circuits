@@ -3,11 +3,11 @@
     "truth_table": "00000000000000011000000100010111",
     "timeout_s": 120.0,
     "times_s": {
-        "ours": 0.0016029581893235445,
-        "statevector": 0.001128333155065775,
         "density_matrix": 0.041515416000038385,
         "extended_stabilizer": 1.4350775419734418,
-        "matrix_product_state": 0.0021402910351753235
+        "matrix_product_state": 0.0021402910351753235,
+        "ours": 0.00016058306209743023,
+        "statevector": 0.001128333155065775
     },
     "not_run": []
 }

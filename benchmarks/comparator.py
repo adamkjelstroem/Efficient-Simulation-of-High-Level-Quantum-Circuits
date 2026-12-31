@@ -102,7 +102,7 @@ def comparator_circuit_high_level(x: list, y: list, target):
         for j in range(size):
             if j < i:  # x_j = y_j
                 psi_i.append(HGate(j))
-                psi_i.append(CXGate(j + size, j))
+                psi_i.append(CXGate(j, j + size))
             elif j > i:  # x_j and y_j are free
                 psi_i.append(HGate(j))
                 psi_i.append(HGate(j + size))

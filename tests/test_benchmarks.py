@@ -177,3 +177,18 @@ def test_chained_oracles(parsed_oracles):
     sample += rng.sample(np.flatnonzero(abs(expected) < 1e-8).tolist(), 4)
     actual = [hlqsim.simulate(internal, format(i, f"0{n}b")) for i in sample]
     np.testing.assert_allclose(actual, expected[sample], atol=1e-8)
+
+
+# the coefficients of the magic states are about 2^-400 here, so their product is smaller
+# than the smallest floating point number, although the amplitude is not
+def test_grover_on_many_qubits():
+    bits, repetitions = 800, 3
+    circuit = grover.gen_grover_circuit_internal_format(bits, "1" * bits, repetitions)
+    angle = (2 * repetitions + 1) * math.asin(2 ** (-bits / 2))
+    unmarked = math.cos(angle) * 2 ** (-bits / 2) / math.sqrt(2)
+    marked = math.sin(angle) / math.sqrt(2)
+
+    amplitude = hlqsim.simulate(circuit, "0" * bits + "0")
+    assert abs(amplitude) == pytest.approx(unmarked, rel=1e-6, abs=0)
+    amplitude = hlqsim.simulate(circuit, "1" * bits + "0")
+    assert abs(amplitude) == pytest.approx(marked, rel=1e-6, abs=0)

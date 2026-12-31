@@ -10,9 +10,9 @@ from hlqsim.diagonal_gates import (
     CkZGate,
     DiagonalGate,
 )
+from hlqsim.gates import CXGate, HGate, SGate, XGate
 from hlqsim.qiskit_import import from_qiskit
 from hlqsim.simulator import circuit_rank, simulate
-from hlqsim.stabilizer.gates import CXGate, HGate, SGate, XGate
 
 __all__ = [
     "C_phi_RzGate",

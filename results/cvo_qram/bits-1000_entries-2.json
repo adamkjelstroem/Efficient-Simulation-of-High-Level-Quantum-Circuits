@@ -3,15 +3,15 @@
     "entries": 2,
     "timeout_s": 120.0,
     "times_s": {
-        "ours": 13.77080766693689,
-        "ours_transpiled": "TO",
-        "statevector": "OOM",
         "density_matrix": "OOM",
+        "extended_stabilizer": "OOM",
         "matrix_product_state": "TO",
-        "extended_stabilizer": "OOM"
+        "ours": 0.6337755417916924,
+        "ours_transpiled": "TO",
+        "statevector": "OOM"
     },
     "not_run": [
-        "ours_transpiled",
-        "matrix_product_state"
+        "matrix_product_state",
+        "ours_transpiled"
     ]
 }

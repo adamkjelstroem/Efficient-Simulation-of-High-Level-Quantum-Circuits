@@ -62,7 +62,7 @@ def _plot_panel(axis, benchmark: str, x: str, ours: str, title: str, x_label: st
     )
 
     axis.set_yscale("log")
-    axis.set_ylim(3e-4, 500)
+    axis.set_ylim(4e-5, 500)
     axis.yaxis.set_major_formatter(FuncFormatter(_format_tick))
     axis.yaxis.minorticks_off()
     axis.set_title(title, loc="left", color=INK, fontsize=11, pad=10)
@@ -86,8 +86,17 @@ def make_plot():
     )
     axes[0].set_xticks([1, 5, 10, 15, 19])
     _plot_panel(
-        axes[1], "grover", "qubits", OURS, "Grover search, 5 iterations", "qubits"
+        axes[1],
+        "grover",
+        "qubits",
+        OURS,
+        "Grover search, 5 iterations",
+        "qubits (log scale)",
     )
+    axes[1].set_xscale("log")
+    axes[1].set_xticks([5, 10, 25, 50, 100, 200, 500, 1000])
+    axes[1].xaxis.set_major_formatter(FuncFormatter(lambda qubits, _: f"{qubits:,.0f}"))
+    axes[1].xaxis.minorticks_off()
     figure.legend(
         *axes[0].get_legend_handles_labels(),
         loc="upper left",

@@ -13,9 +13,7 @@ import math
 import time
 
 from hlqsim.diagonal_gates import DiagonalGate
-from hlqsim.stabilizer.chstate import CHState
-from hlqsim.stabilizer.gates import CXGate, HGate, PauliZProjector, XGate
-from hlqsim.stabilizer.measurement import MeasurementOutcome
+from hlqsim.stabilizer_state import StabilizerState
 
 
 # the number of stabilizer circuits that are simulated
@@ -50,7 +48,7 @@ def simulate(circuit: list, x: list | str, timeout: float | None = None) -> comp
 # 'terms' contains the chosen term of the magic state for each diagonal gate
 def _simulate_term(circuit: list, terms: tuple, x: list, magic_qubits: int) -> complex:
     n = len(x)
-    state = CHState.basis(N=n + magic_qubits)
+    state = StabilizerState(n + magic_qubits)
     coefficient = 1
 
     remaining_terms = iter(terms)
@@ -58,32 +56,31 @@ def _simulate_term(circuit: list, terms: tuple, x: list, magic_qubits: int) -> c
         if isinstance(gate, DiagonalGate):
             c, preparation = next(remaining_terms)
             coefficient *= c
+            # move powers of 2 to the state, where they are stored as an integer, since
+            # products of small coefficients are too small for floating point numbers
+            _, exponent = math.frexp(abs(coefficient))
+            coefficient /= 2.0**exponent
+            state.half_exponent += 2 * exponent
             _apply_diagonal_gate(state, gate.qubits, preparation, n)
         else:
-            gate.applyCH(state)
+            gate.apply(state)
 
-    return coefficient * MeasurementOutcome(x + [0] * magic_qubits).applyCH(state)
+    return coefficient * state.amplitude(x + [0] * magic_qubits)
 
 
 # applies a diagonal gate using a stabilizer state from its magic state decomposition,
 # which is prepared on the qubits from index n
-def _apply_diagonal_gate(state: CHState, qubits: list, preparation: list, n: int):
+def _apply_diagonal_gate(
+    state: StabilizerState, qubits: list, preparation: list, n: int
+):
     for gate in preparation:
-        _shifted(gate, n).applyCH(state)
+        gate.apply(state, offset=n)
 
     for i, qubit in enumerate(qubits):
-        CXGate(target=n + i, control=qubit).applyCH(state)
+        state.cx(control=qubit, target=n + i)
 
     for i in range(len(qubits)):
-        PauliZProjector(n + i, 0).applyCH(state)
+        state.project_to_zero(n + i)
 
-    # each projection scales the state by 1/sqrt(2); undo this
-    state.phase *= 2 ** (len(qubits) / 2.0)
-
-
-def _shifted(gate, offset: int):
-    if isinstance(gate, CXGate):
-        return CXGate(gate.target + offset, gate.control + offset)
-    if isinstance(gate, (HGate, XGate)):
-        return type(gate)(gate.target + offset)
-    raise NotImplementedError(f"unsupported gate in a magic state: {gate}")
+    # the projections scale the state by 2^(-1/2) per qubit; undo this
+    state.half_exponent += len(qubits)

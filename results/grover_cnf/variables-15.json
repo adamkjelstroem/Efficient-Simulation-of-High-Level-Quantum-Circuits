@@ -3,11 +3,11 @@
     "iterations": 3,
     "timeout_s": 120.0,
     "times_s": {
-        "ours": 21.59882408287376,
-        "statevector": 0.0475705829448998,
         "density_matrix": "TO",
+        "extended_stabilizer": "OOM",
         "matrix_product_state": 0.7366468750406057,
-        "extended_stabilizer": "OOM"
+        "ours": 2.1239829170517623,
+        "statevector": 0.0475705829448998
     },
     "not_run": [
         "density_matrix"
