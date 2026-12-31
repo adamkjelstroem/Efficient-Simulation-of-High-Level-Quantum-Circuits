@@ -1,7 +1,7 @@
 # Efficient Simulation of High-Level Quantum Circuits
 
 A simulator for quantum circuits that works directly on high-level gates, such as
-multi-controlled rotations, oracles for Boolean functions, and comparators, rather than
+multi-controlled rotations, oracles for Boolean functions, and comparators instead of
 compiling them to T gates first.
 
 Author: Adam Husted Kjelstrøm
